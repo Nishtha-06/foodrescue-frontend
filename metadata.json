@@ -1,0 +1,6 @@
+{
+  "name": "FoodRescue - Neighborhood Food Surplus Marketplace",
+  "description": "Rescue fresh, edible surplus food from top neighborhood bakeries, cafes, and restaurants at 50–70% off before closing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
