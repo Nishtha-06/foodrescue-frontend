@@ -2,8 +2,8 @@
  * Main FoodRescue application.
  * Defines application state and client-side routes.
  */
-import { useState } from "react";
-import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { BrowserRouter, Routes, Route, useNavigate, useLocation } from "react-router-dom";
 
 import { SURPLUS_ITEMS, INITIAL_RESERVATION } from "./data/mockData";
 import { Header } from "./components/Header";
@@ -12,6 +12,9 @@ import { DiscoverScreen } from "./components/DiscoverScreen";
 import { ItemDetailScreen } from "./components/ItemDetailScreen";
 import { ReservationsScreen } from "./components/ReservationsScreen";
 import { ProviderHubScreen } from "./components/ProviderHubScreen";
+import ProviderListingsScreen from "./components/ProviderListingsScreen";
+import EditListingScreen from "./components/EditListingScreen";
+import ProtectedRoute from "./components/ProtectedRoute";
 import { InfoModal } from "./components/InfoModals";
 import Home from "./pages/Home";
 import HowItWorks from "./pages/HowItWorks";
@@ -23,8 +26,9 @@ import ProviderSignup from "./pages/ProviderSignup";
 /* Existing user screens are kept intact. */
 function FoodRescueApp() {
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const [selectedItem, setSelectedItem] = useState(SURPLUS_ITEMS[0]);
+  const [selectedItem, setSelectedItem] = useState(null);
   const [currentReservation, setCurrentReservation] =
     useState(INITIAL_RESERVATION);
 
@@ -33,10 +37,40 @@ function FoodRescueApp() {
 
   const [infoModalType, setInfoModalType] = useState(null);
 
+  const listingId = location.pathname.startsWith("/food/")
+    ? location.pathname.split("/")[2]
+    : null;
+
+  useEffect(() => {
+    if (!listingId) return;
+
+    let isCurrentListing = true;
+    setSelectedItem(null);
+
+    const fetchListing = async () => {
+      try {
+        const response = await fetch(`http://localhost:5000/api/listings/${listingId}`);
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Food listing not found.");
+        }
+        if (isCurrentListing) setSelectedItem(data.listing);
+      } catch (error) {
+        console.error("Failed to fetch food listing:", error);
+        if (isCurrentListing) setSelectedItem({ loadError: error.message });
+      }
+    };
+
+    fetchListing();
+    return () => {
+      isCurrentListing = false;
+    };
+  }, [listingId]);
+
   const handleSelectItem = (item) => {
     setSelectedItem(item);
 
-    navigate(`/food/${item.id}`);
+    navigate(`/food/${item._id}`);
 
     window.scrollTo({
       top: 0,
@@ -44,43 +78,8 @@ function FoodRescueApp() {
     });
   };
 
-  const handleReserveSuccess = (item, quantity) => {
-    const randomCode = `FR-${Math.floor(4e3 + Math.random() * 5900)}`;
-    const randomPass = `#${Math.floor(9e4 + Math.random() * 9999)}`;
-
-    const totalP = quantity * item.rescuePrice;
-    const totalOrig = quantity * item.originalPrice;
-    const savings = totalOrig - totalP;
-
-    const newReservation = {
-      id: `res-${Date.now()}`,
-      passId: randomPass,
-      claimCode: randomCode,
-      status: "active",
-      itemId: item.id,
-      itemTitle: item.title,
-      itemImage: item.mainImage,
-      providerName: item.providerName,
-      providerAddress: item.providerAddress,
-      providerPhone: "+91 98450 12345",
-      quantity,
-      unitPrice: item.rescuePrice,
-      originalUnitPrice: item.originalPrice,
-      totalPrice: totalP,
-      totalOriginalPrice: totalOrig,
-      savings,
-      pickupWindow: "Closes strictly at 9:15 PM",
-      deadlineMinutesLeft: 24,
-      co2PreventedKg: Number((quantity * 0.9).toFixed(1)),
-      distanceKm: item.distanceKm,
-      walkMinutes: item.distanceWalkMin,
-      reservedAt: "Just now",
-    };
-
-    setCurrentReservation(newReservation);
-
+  const handleReserveSuccess = () => {
     navigate("/reservations");
-
     window.scrollTo({
       top: 0,
       behavior: "smooth",
@@ -98,7 +97,7 @@ function FoodRescueApp() {
     handleSelectItem(SURPLUS_ITEMS[0]);
   };
 
-  const currentPath = window.location.pathname;
+  const currentPath = location.pathname;
 
   const getCurrentScreen = () => {
     if (currentPath === "/reservations") {
@@ -118,25 +117,49 @@ function FoodRescueApp() {
 
   const currentScreen = getCurrentScreen();
 
+  if (currentPath.startsWith("/provider/listings/") && currentPath.endsWith("/edit")) {
+    return (
+      <ProtectedRoute allowedRole="PROVIDER">
+        <EditListingScreen onBack={() => navigate("/provider/listings")} />
+      </ProtectedRoute>
+    );
+  }
+
+  if (currentPath === "/provider/listings") {
+    return (
+      <ProtectedRoute allowedRole="PROVIDER">
+        <ProviderListingsScreen
+          onNavigateToDashboard={() => navigate("/provider")}
+          onNavigateToEditListing={(id) => navigate(`/provider/listings/${id}/edit`)}
+        />
+      </ProtectedRoute>
+    );
+  }
+
   if (currentScreen === "provider-hub") {
     return (
-      <ProviderHubScreen
-        onSwitchToUserView={() => {
-          navigate("/discover");
-
-          window.scrollTo({
-            top: 0,
-            behavior: "smooth",
-          });
-        }}
-        onNavigate={(screen) => {
-          if (screen === "discover") {
+      <ProtectedRoute allowedRole="PROVIDER">
+        <ProviderHubScreen
+          onSwitchToUserView={() => {
             navigate("/discover");
-          } else if (screen === "provider-hub") {
-            navigate("/provider");
-          }
-        }}
-      />
+
+            window.scrollTo({
+              top: 0,
+              behavior: "smooth",
+            });
+          }}
+          onNavigate={(screen) => {
+            if (screen === "discover") {
+              navigate("/discover");
+            } else if (screen === "provider-hub") {
+              navigate("/provider");
+            } else if (screen === "provider-listings") {
+              navigate("/provider/listings");
+            }
+          }}
+          onListingCreated={(message) => navigate("/provider/listings", { state: { successMessage: message } })}
+        />
+      </ProtectedRoute>
     );
   }
 
@@ -185,49 +208,44 @@ function FoodRescueApp() {
           />
 
           <Route
-            path="/discover"
-            element={
-              <DiscoverScreen
-                onSelectItem={handleSelectItem}
-                currentNeighborhood={neighborhood}
-                onQuickGrabAll={handleQuickGrabAll}
-              />
-            }
-          />
-
-          <Route
             path="/food/:id"
             element={
-              <ItemDetailScreen
-                item={selectedItem}
-                onBackToDiscover={() => {
-                  navigate("/discover");
+              selectedItem?._id === listingId ? (
+                <ItemDetailScreen
+                  item={selectedItem}
+                  onBackToDiscover={() => {
+                    navigate("/discover");
 
-                  window.scrollTo({
-                    top: 0,
-                    behavior: "smooth",
-                  });
-                }}
-                onReserveSuccess={handleReserveSuccess}
-              />
+                    window.scrollTo({
+                      top: 0,
+                      behavior: "smooth",
+                    });
+                  }}
+                  onReserveSuccess={handleReserveSuccess}
+                />
+              ) : (
+                <div className="max-w-7xl mx-auto w-full px-4 md:px-8 py-12 text-center text-[#3d4947]">
+                  {selectedItem?.loadError || "Loading food listing..."}
+                </div>
+              )
             }
           />
 
           <Route
             path="/reservations"
             element={
-              <ReservationsScreen
-                reservation={currentReservation}
-                onCancelReservation={handleCancelReservation}
-                onNavigateToDiscover={() => {
-                  navigate("/discover");
+              <ProtectedRoute allowedRole="USER">
+                <ReservationsScreen
+                  onNavigateToDiscover={() => {
+                    navigate("/discover");
 
-                  window.scrollTo({
-                    top: 0,
-                    behavior: "smooth",
-                  });
-                }}
-              />
+                    window.scrollTo({
+                      top: 0,
+                      behavior: "smooth",
+                    });
+                  }}
+                />
+              </ProtectedRoute>
             }
           />
         </Routes>

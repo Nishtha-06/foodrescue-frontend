@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8f9ff"/>
+      <stop offset="100%" stop-color="#eaedff"/>
+    </linearGradient>
+    <linearGradient id="tealGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#008378"/>
+      <stop offset="100%" stop-color="#00685f"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#00201d" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="100%" height="100%" fill="url(#bgGrad)"/>
+
+  <!-- Subtle Circular Ambient Decor -->
+  <circle cx="400" cy="270" r="160" fill="#00685f" fill-opacity="0.04"/>
+  <circle cx="400" cy="270" r="110" fill="#89f5e7" fill-opacity="0.15"/>
+
+  <!-- Central Plate / Dish Card -->
+  <g filter="url(#shadow)">
+    <circle cx="400" cy="265" r="95" fill="#ffffff" stroke="#dae2fd" stroke-width="3"/>
+    <circle cx="400" cy="265" r="80" fill="#f4fffc" stroke="#89f5e7" stroke-dasharray="4 4" stroke-width="2"/>
+  </g>
+
+  <!-- Stylized Food Icons (Bowl, Cloche, Leaf) -->
+  <!-- Cloche / Bowl Base -->
+  <path d="M345,285 Q400,220 455,285 Z" fill="url(#tealGrad)"/>
+  <path d="M335,285 L465,285 Q465,292 455,295 L345,295 Q335,292 335,285 Z" fill="#004d46"/>
+  <!-- Cloche Handle -->
+  <circle cx="400" cy="245" r="7" fill="#89f5e7"/>
+
+  <!-- Leaf / Freshness Accent -->
+  <path d="M400,238 Q415,220 430,225 Q425,240 400,238 Z" fill="#2e7d32"/>
+  <path d="M400,238 Q385,220 370,225 Q375,240 400,238 Z" fill="#4caf50"/>
+
+  <!-- Eco Sparkle / Star -->
+  <polygon points="450,215 453,225 463,228 453,231 450,241 447,231 437,228 447,225" fill="#fd651e"/>
+
+  <!-- Labels -->
+  <text x="400" y="415" text-anchor="middle" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="800" fill="#131b2e" letter-spacing="-0.3">
+    Fresh Surplus Food
+  </text>
+  <text x="400" y="445" text-anchor="middle" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600" fill="#6d7a77">
+    Photo available upon provider update · FoodRescue
+  </text>
+
+  <!-- Tag Pill -->
+  <g transform="translate(330, 475)">
+    <rect width="140" height="28" rx="14" fill="#00685f" fill-opacity="0.1"/>
+    <text x="70" y="19" text-anchor="middle" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="700" fill="#00685f" letter-spacing="0.5">
+      VERIFIED QUALITY
+    </text>
+  </g>
+</svg>

@@ -1,10 +1,25 @@
-import { useState } from "react";
-import { BRAND_LOGO_URL, USER_AVATAR_URL, INITIAL_PROVIDER_BATCHES, INITIAL_INCOMING_PICKUPS } from "../data/mockData";
-export const ProviderHubScreen = ({ onSwitchToUserView }) => {
+import { useState, useEffect } from "react";
+import { BRAND_LOGO_URL, INITIAL_PROVIDER_BATCHES } from "../data/mockData";
+import { ProviderReservationsScreen } from "./ProviderReservationsScreen";
+import ProviderListingCreateModal from "./ProviderListingCreateModal";
+export const ProviderHubScreen = ({ onSwitchToUserView, onNavigate, onListingCreated }) => {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [batches, setBatches] = useState(INITIAL_PROVIDER_BATCHES);
-  const [pickups, setPickups] = useState(INITIAL_INCOMING_PICKUPS);
+  const [providerListings, setProviderListings] = useState([]);
+  const [dashboardLoading, setDashboardLoading] = useState(true);
+  const [dashboardError, setDashboardError] = useState("");
+  const [providerUser, setProviderUser] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("user") || "null"); } catch { return null; }
+  });
+  const [providerReservations, setProviderReservations] = useState([]);
+  const pickups = providerReservations.filter((reservation) => reservation.status === "RESERVED");
+  const [reservationsLoading, setReservationsLoading] = useState(false);
+  const [reservationsLoaded, setReservationsLoaded] = useState(false);
+  const [reservationsError, setReservationsError] = useState(null);
   const [manualCode, setManualCode] = useState("");
+  const [reservationCodes, setReservationCodes] = useState({});
+  const [verifyingReservationId, setVerifyingReservationId] = useState(null);
+  const [reservationVerifyMessages, setReservationVerifyMessages] = useState({});
   const [verifyMessage, setVerifyMessage] = useState(null);
   const [showScanModal, setShowScanModal] = useState(false);
   const [showCreateBatchModal, setShowCreateBatchModal] = useState(false);
@@ -13,36 +28,122 @@ export const ProviderHubScreen = ({ onSwitchToUserView }) => {
   const [newBatchOriginal, setNewBatchOriginal] = useState(160);
   const [newBatchRescue, setNewBatchRescue] = useState(55);
   const [newBatchQty, setNewBatchQty] = useState(10);
-  const handleManualVerify = (codeToVerify) => {
-    const code = (codeToVerify || manualCode).trim().toUpperCase();
-    if (!code) return;
-    const match = pickups.find((p) => p.code.toUpperCase() === code || code.includes(p.code.toUpperCase()));
-    if (match) {
-      setPickups((prev) => prev.map((p) => p.id === match.id ? { ...p, status: "verified" } : p));
-      setVerifyMessage(`\u2713 Code ${match.code} for ${match.customerName} verified successfully! Hand off order.`);
-      setManualCode("");
-    } else if (code === "FR-4821") {
-      setVerifyMessage(`\u2713 Pass FR-4821 verified! 2x Sourdough Pack. Hand off order to customer.`);
-      setManualCode("");
-    } else {
-      setVerifyMessage(`\u26A0\uFE0F Code "${code}" not found in current Indiranagar queue. Please check.`);
+  const refreshDashboardData = async () => {
+    const token = localStorage.getItem("token");
+    if (!token) throw new Error("Please log in as a provider to view your dashboard.");
+    const headers = { Authorization: `Bearer ${token}` };
+    const [listingsResponse, reservationsResponse] = await Promise.all([
+      fetch("http://localhost:5000/api/listings/provider", { headers }),
+      fetch("http://localhost:5000/api/reservations/provider", { headers }),
+    ]);
+    const [listingsData, reservationsData] = await Promise.all([
+      listingsResponse.json(),
+      reservationsResponse.json(),
+    ]);
+    if (!listingsResponse.ok || !listingsData.success) throw new Error(listingsData.message || "Failed to load provider listings.");
+    if (!reservationsResponse.ok || !reservationsData.success) throw new Error(reservationsData.message || "Failed to load incoming pickups.");
+    if (!Array.isArray(listingsData.listings) || !Array.isArray(reservationsData.reservations)) throw new Error("The server returned invalid dashboard data.");
+    setProviderListings(listingsData.listings);
+    setProviderReservations(reservationsData.reservations);
+    try { setProviderUser(JSON.parse(localStorage.getItem("user") || "null")); } catch { setProviderUser(null); }
+  };
+  useEffect(() => {
+    let isCurrent = true;
+    (async () => {
+      setDashboardLoading(true);
+      setDashboardError("");
+      try { await refreshDashboardData(); }
+      catch (error) { if (isCurrent) setDashboardError(error.message || "Failed to load provider dashboard."); }
+      finally { if (isCurrent) setDashboardLoading(false); }
+    })();
+    return () => { isCurrent = false; };
+  }, []);
+  useEffect(() => {
+    if (activeTab !== "reservations") return;
+    let isCurrent = true;
+    setReservationsLoaded(false);
+    const fetchProviderReservations = async () => {
+      setReservationsLoading(true);
+      setReservationsError(null);
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) throw new Error("Please log in as a provider to view reservations.");
+        const response = await fetch("http://localhost:5000/api/reservations/provider", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        let data;
+        try {
+          data = await response.json();
+        } catch {
+          throw new Error("Unable to read the reservations response. Please try again.");
+        }
+        if (!response.ok) throw new Error(data.message || "Failed to load reservations.");
+        if (!Array.isArray(data.reservations)) throw new Error("The server returned an invalid reservations response.");
+        if (isCurrent) setProviderReservations(data.reservations);
+      } catch (error) {
+        if (isCurrent) setReservationsError(error.message || "Failed to load reservations.");
+      } finally {
+        if (isCurrent) {
+          setReservationsLoading(false);
+          setReservationsLoaded(true);
+        }
+      }
+    };
+    fetchProviderReservations();
+    return () => { isCurrent = false; };
+  }, [activeTab]);
+  useEffect(() => {
+    if (activeTab !== "listings") return;
+    setActiveTab("dashboard");
+    onNavigate?.("provider-listings");
+  }, [activeTab, onNavigate]);
+  const handleManualVerify = (codeToVerify) => handleVerifyPickupCode(codeToVerify || manualCode);
+  const handleVerifyPickupCode = async (rawCode, reservationId = null) => {
+    const pickupCode = (rawCode || "").trim().toUpperCase();
+    if (!pickupCode) {
+      if (reservationId) setReservationVerifyMessages((current) => ({ ...current, [reservationId]: { type: "error", message: "Enter the pickup code." } }));
+      else setVerifyMessage("Enter a pickup code.");
+      return;
     }
-    setTimeout(() => {
-      setVerifyMessage(null);
-    }, 4500);
+    setVerifyingReservationId(reservationId || "manual");
+    setVerifyMessage(null);
+    if (reservationId) setReservationVerifyMessages((current) => ({ ...current, [reservationId]: null }));
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("Please log in as a provider to verify pickups.");
+      const response = await fetch("http://localhost:5000/api/reservations/verify", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ pickupCode }),
+      });
+      let data;
+      try { data = await response.json(); }
+      catch { throw new Error("Unable to read the verification response. Please try again."); }
+      if (!response.ok || !data.success) throw new Error(data.message || "Pickup verification failed.");
+      try {
+        await refreshDashboardData();
+        setDashboardError("");
+      } catch (refreshError) {
+        setDashboardError(`Pickup verified, but dashboard refresh failed: ${refreshError.message || "Please reload the page."}`);
+      }
+      setManualCode("");
+      setVerifyMessage(data.message || "Pickup verified successfully.");
+      if (reservationId) setReservationVerifyMessages((current) => ({ ...current, [reservationId]: { type: "success", message: data.message || "Pickup verified successfully." } }));
+    } catch (error) {
+      const message = error.message || "Pickup verification failed.";
+      setVerifyMessage(message);
+      if (reservationId) setReservationVerifyMessages((current) => ({ ...current, [reservationId]: { type: "error", message } }));
+    } finally {
+      setVerifyingReservationId(null);
+    }
   };
-  const handleVerifySinglePickup = (id) => {
-    setPickups((prev) => prev.map((p) => p.id === id ? { ...p, status: "verified" } : p));
+  const handleVerifyReservation = async (reservation) => {
+    await handleVerifyPickupCode(reservationCodes[reservation._id], reservation._id);
+    setReservationCodes((current) => ({ ...current, [reservation._id]: "" }));
   };
-  const handleMarkReady = (id) => {
-    setPickups((prev) => prev.map((p) => p.id === id ? { ...p, status: "ready" } : p));
-  };
-  const handleCreateBatch = (e) => {
-    e.preventDefault();
-    const newBatch = { id: `batch-${Date.now()}`, title: newBatchTitle, image: "https://lh3.googleusercontent.com/aida-public/AB6AXuBi3sgfR4fwzOH9cIWzliZKxUn8Lja5OJO7axZRgDKEsacK9z3X-ixOX1fNhR9gkRKYJ7VpCYoThlufqR5e4DLbzIDUzlKzu4F2BuSJrwOZpkHeB8FTxCjSl_3aOg07bVz0SvR01b59SjU_L-InPIAOkt9iItsvi-UvN3P3EDJcw8g3p5hEr4ReMIbF8r_sgMLBRBWs78CRfznJSAeb7JpP5Kp2jOjWRQOnq-uzlfhsx2uL3eUY6H-E", status: "live", statusLabel: "Closes in 45m", rescuePrice: newBatchRescue, originalPrice: newBatchOriginal, claimed: 0, total: newBatchQty, percentRescued: 0, note: `${newBatchQty} remaining`, windowInfo: "Ends 9:30 PM" };
-    setBatches([newBatch, ...batches]);
-    setShowCreateBatchModal(false);
-  };
+  if (activeTab === "reservations") {
+    return <ProviderReservationsScreen onBack={() => setActiveTab("dashboard")} />;
+  }
   return <div className="min-h-screen bg-[#faf8ff] text-[#131b2e] flex">      {
     /* LEFT SIDEBAR (Fixed, w-60) */
   }      <aside className="fixed left-0 top-0 h-full w-60 bg-[#f2f3ff] z-50 flex flex-col justify-between py-6 shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-r border-[#eaedff]">        <div className="flex flex-col gap-6 px-4">          {
@@ -51,50 +152,61 @@ export const ProviderHubScreen = ({ onSwitchToUserView }) => {
     /* Navigation links */
   }          <nav className="flex flex-col gap-1">            <button onClick={() => setActiveTab("dashboard")} className={`flex items-center gap-3 px-4 py-2.5 rounded-full transition-all text-xs cursor-pointer ${activeTab === "dashboard" ? "bg-[#008378] text-white font-bold shadow-xs" : "text-[#3d4947] hover:bg-[#e2e7ff] hover:text-[#131b2e] font-medium"}`}>              <span className="material-symbols-outlined text-[20px]">grid_view</span>              <span>Dashboard</span>            </button>            <button onClick={() => setActiveTab("listings")} className={`flex items-center gap-3 px-4 py-2.5 rounded-full transition-all text-xs cursor-pointer ${activeTab === "listings" ? "bg-[#008378] text-white font-bold shadow-xs" : "text-[#3d4947] hover:bg-[#e2e7ff] hover:text-[#131b2e] font-medium"}`}>              <span className="material-symbols-outlined text-[20px]">inventory_2</span>              <span>Surplus Listings</span>            </button>            <button onClick={() => setActiveTab("reservations")} className={`flex items-center gap-3 px-4 py-2.5 rounded-full transition-all text-xs cursor-pointer ${activeTab === "reservations" ? "bg-[#008378] text-white font-bold shadow-xs" : "text-[#3d4947] hover:bg-[#e2e7ff] hover:text-[#131b2e] font-medium"}`}>              <span className="material-symbols-outlined text-[20px]">qr_code_scanner</span>              <span>Reservations</span>            </button>            <button onClick={() => setActiveTab("analytics")} className={`flex items-center gap-3 px-4 py-2.5 rounded-full transition-all text-xs cursor-pointer ${activeTab === "analytics" ? "bg-[#008378] text-white font-bold shadow-xs" : "text-[#3d4947] hover:bg-[#e2e7ff] hover:text-[#131b2e] font-medium"}`}>              <span className="material-symbols-outlined text-[20px]">bar_chart</span>              <span>Analytics</span>            </button>            <button onClick={() => setActiveTab("settings")} className={`flex items-center gap-3 px-4 py-2.5 rounded-full transition-all text-xs cursor-pointer ${activeTab === "settings" ? "bg-[#008378] text-white font-bold shadow-xs" : "text-[#3d4947] hover:bg-[#e2e7ff] hover:text-[#131b2e] font-medium"}`}>              <span className="material-symbols-outlined text-[20px]">store</span>              <span>Store Settings</span>            </button>          </nav>        </div>        {
     /* Bottom controls */
-  }        <div className="px-4 flex flex-col gap-3">          <button onClick={onSwitchToUserView} className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[#eaedff] text-[#3d4947] hover:bg-[#dae2fd] hover:text-[#131b2e] transition-all text-xs font-semibold cursor-pointer">            <span className="material-symbols-outlined text-[20px]">sync_alt</span>            <span>Switch to User View</span>          </button>          <div className="flex items-center gap-2 px-2 pt-1">            <div className="w-2 h-2 rounded-full bg-[#008378] animate-pulse" />            <span className="text-[11px] font-bold text-[#6d7a77] uppercase tracking-wider">              Kitchen Online            </span>          </div>        </div>      </aside>      {
+  }        <div className="px-4 flex flex-col gap-2">
+          <button onClick={onSwitchToUserView} className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#eaedff] text-[#3d4947] hover:bg-[#dae2fd] hover:text-[#131b2e] transition-all text-xs font-semibold cursor-pointer">
+            <span className="material-symbols-outlined text-[18px]">sync_alt</span>
+            <span>Switch to Customer View</span>
+          </button>
+          <button
+            onClick={() => {
+              localStorage.removeItem("token");
+              localStorage.removeItem("user");
+              window.location.href = "/login";
+            }}
+            className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#ffdad6]/60 text-[#ba1a1a] hover:bg-[#ffdad6] transition-all text-xs font-semibold cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[18px]">logout</span>
+            <span>Logout</span>
+          </button>
+          <div className="flex items-center gap-2 px-2 pt-1">
+            <div className="w-2 h-2 rounded-full bg-[#008378] animate-pulse" />
+            <span className="text-[11px] font-bold text-[#6d7a77] uppercase tracking-wider">
+              Kitchen Online
+            </span>
+          </div>
+        </div>      </aside>      {
     /* MAIN CONTAINER (offset by 60 = 240px) */
   }      <div className="pl-60 w-full flex flex-col min-h-screen">        {
     /* Top Header */
-  }        <header className="sticky top-0 h-16 bg-[#faf8ff]/85 backdrop-blur-xl border-b border-[#eaedff] shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-8">          <div className="flex items-center gap-4">            <div className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-[#f2f3ff] text-[#131b2e] border border-[#eaedff]">              <span className="material-symbols-outlined text-[#00685f] text-[18px]">verified</span>              <span className="font-headline font-bold text-xs">Crust &amp; Crumb Bakery</span>              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#e2e7ff] text-[#00685f] font-bold ml-1 uppercase">                VERIFIED PARTNER              </span>            </div>          </div>          <div className="flex items-center gap-4">            <button className="p-2 rounded-full text-[#3d4947] hover:bg-[#e2e7ff] hover:text-[#131b2e] transition-colors relative" type="button">              <span className="material-symbols-outlined text-[22px]">notifications</span>              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#fd651e]" />            </button>            <div className="flex items-center gap-2">              <img alt="Chef Rohan" className="w-8 h-8 rounded-full object-cover ring-2 ring-[#00685f]/20" src={USER_AVATAR_URL} />              <div className="hidden sm:flex flex-col text-left">                <span className="text-xs font-bold text-[#131b2e] leading-tight">Chef Rohan</span>                <span className="text-[10px] text-[#6d7a77]">Indiranagar Store</span>              </div>            </div>          </div>        </header>        {
+  }        <header className="sticky top-0 h-16 bg-[#faf8ff]/85 backdrop-blur-xl border-b border-[#eaedff] shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-8"><div className="font-headline font-bold text-sm text-[#131b2e]">FoodRescue Provider Dashboard</div><div className="flex items-center gap-2"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eaedff] text-xs font-bold text-[#00685f]">{(providerUser?.name || "P").slice(0, 1).toUpperCase()}</div><div className="hidden sm:flex flex-col"><span className="text-xs font-bold text-[#131b2e]">{providerUser?.name || "Provider"}</span><span className="text-[10px] text-[#6d7a77]">{providerUser?.location || ""}</span></div></div></header>        {
     /* Content Area */
   }        <main className="w-full px-8 py-8 flex flex-col gap-6">          {
     /* Verification feedback message */
   }          {verifyMessage && <div className="p-4 rounded-2xl bg-[#f4fffc] border border-[#00685f] text-[#00201d] text-xs font-bold flex items-center justify-between shadow-sm animate-fadeIn">              <div className="flex items-center gap-2">                <span className="material-symbols-outlined text-[#00685f]">check_circle</span>                <span>{verifyMessage}</span>              </div>              <button onClick={() => setVerifyMessage(null)} className="text-[#6d7a77] hover:text-[#131b2e]">                ?              </button>            </div>}          {
     /* Top Welcome & Status Banner */
-  }          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6 pt-2">            <div className="flex flex-col gap-1 max-w-2xl">              <div className="flex items-center gap-2 flex-wrap">                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#89f5e7]/40 text-[#005049] text-[11px] font-bold tracking-wide uppercase">                  <span className="w-2 h-2 rounded-full bg-[#00685f] animate-pulse" />                  Accepting Pickups                </span>                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#eaedff] text-[#3d4947] text-[11px] font-semibold">                  <span className="material-symbols-outlined text-[14px]">schedule</span>                  Window closes at 9:30 PM (48m left)                </span>              </div>              <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#131b2e] tracking-tight">                Good evening, Crust &amp; Crumb Bakery              </h1>              <p className="text-xs sm:text-sm text-[#3d4947]">                Here&apos;s your surplus inventory flow and active pickup operations for Wednesday, Oct 24.              </p>            </div>            {
-    /* Quick Operations CTAs */
-  }            <div className="flex items-center gap-3 flex-wrap">              <button onClick={() => setShowScanModal(true)} type="button" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#e2e7ff] hover:bg-[#dae2fd] text-[#131b2e] transition-all font-headline font-bold text-xs shadow-xs active:scale-95 cursor-pointer">                <span className="material-symbols-outlined text-[#00685f] text-[20px]">                  qr_code_scanner                </span>                <span>Scan Customer QR</span>              </button>              <button onClick={() => setShowCreateBatchModal(true)} type="button" className="relative group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#00685f] hover:bg-[#008378] text-white font-headline font-bold text-xs shadow-md transition-all active:scale-95 cursor-pointer">                <span className="material-symbols-outlined text-[20px]">add_circle</span>                <span>Create Surplus Listing</span>                <span className="ml-1 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#89f5e7] text-[#00201d] text-[10px] tracking-wider uppercase font-bold">                  <span className="material-symbols-outlined text-[11px]" style={{ fontVariationSettings: "'FILL' 1" }}>                    auto_awesome                  </span>                  AI Auto                </span>              </button>            </div>          </div>          {
-    /* Metric Overview Bento Cards (4 cols) */
-  }          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">            {
-    /* Card 1 */
-  }            <div className="relative overflow-hidden rounded-2xl bg-white p-5 shadow-xs border border-[#dae2fd] flex flex-col justify-between gap-4 transition-all hover:shadow-md">              <div className="flex items-start justify-between">                <div className="w-10 h-10 rounded-full bg-[#eaedff] flex items-center justify-center text-[#00685f]">                  <span className="material-symbols-outlined text-[22px]">inventory</span>                </div>                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#eaedff] text-[#3d4947] text-[10px] font-bold">                  3 batches                </span>              </div>              <div>                <div className="flex items-baseline gap-1">                  <span className="font-headline text-3xl font-extrabold text-[#131b2e]">45</span>                  <span className="text-xs text-[#3d4947] font-medium">packs</span>                </div>                <p className="text-xs text-[#3d4947] mt-0.5">Total surplus listed today</p>              </div>              <div className="w-full bg-[#e2e7ff] h-1.5 rounded-full overflow-hidden">                <div className="bg-[#00685f] h-full rounded-full" style={{ width: "100%" }} />              </div>            </div>            {
-    /* Card 2 */
-  }            <div className="relative overflow-hidden rounded-2xl bg-white p-5 shadow-xs border border-[#dae2fd] flex flex-col justify-between gap-4 transition-all hover:shadow-md">              <div className="flex items-start justify-between">                <div className="w-10 h-10 rounded-full bg-[#89f5e7]/40 flex items-center justify-center text-[#00685f]">                  <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>                    eco                  </span>                </div>                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#89f5e7] text-[#00201d] text-[10px] font-bold">                  ?2,280 Saved                </span>              </div>              <div>                <div className="flex items-baseline gap-1">                  <span className="font-headline text-3xl font-extrabold text-[#00685f]">38</span>                  <span className="text-xs text-[#3d4947] font-medium">rescued</span>                </div>                <p className="text-xs text-[#3d4947] mt-0.5">Revenue recovered directly</p>              </div>              <div className="w-full bg-[#e2e7ff] h-1.5 rounded-full overflow-hidden">                <div className="bg-[#00685f] h-full rounded-full" style={{ width: "84.4%" }} />              </div>            </div>            {
-    /* Card 3 */
-  }            <div className="relative overflow-hidden rounded-2xl bg-white p-5 shadow-xs border border-[#dae2fd] flex flex-col justify-between gap-4 transition-all hover:shadow-md">              <div className="flex items-start justify-between">                <div className="w-10 h-10 rounded-full bg-[#ffdbce]/60 flex items-center justify-center text-[#a73a00]">                  <span className="material-symbols-outlined text-[22px]">timer</span>                </div>                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ffdbce] text-[#370e00] text-[10px] font-bold animate-pulse">                  <span className="material-symbols-outlined text-[12px]">local_fire_department</span>                  High Demand                </span>              </div>              <div>                <div className="flex items-baseline gap-1">                  <span className="font-headline text-3xl font-extrabold text-[#a73a00]">7</span>                  <span className="text-xs text-[#3d4947] font-medium">left in store</span>                </div>                <p className="text-xs text-[#3d4947] mt-0.5">Sourdough &amp; Croissant pack</p>              </div>              <div className="w-full bg-[#e2e7ff] h-1.5 rounded-full overflow-hidden">                <div className="bg-[#fd651e] h-full rounded-full" style={{ width: "15.6%" }} />              </div>            </div>            {
-    /* Card 4 */
-  }            <div className="relative overflow-hidden rounded-2xl bg-white p-5 shadow-xs border border-[#dae2fd] flex flex-col justify-between gap-4 transition-all hover:shadow-md">              <div className="flex items-start justify-between">                <div className="w-10 h-10 rounded-full bg-[#ffddb8]/60 flex items-center justify-center text-[#825100]">                  <span className="material-symbols-outlined text-[22px]">insights</span>                </div>                <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#eaedff] text-[#00685f] text-[10px] font-bold">                  <span className="material-symbols-outlined text-[14px]">trending_up</span> +12%                </span>              </div>              <div>                <div className="flex items-baseline gap-1">                  <span className="font-headline text-3xl font-extrabold text-[#131b2e]">84%</span>                  <span className="text-xs text-[#3d4947] font-medium">rate</span>                </div>                <p className="text-xs text-[#3d4947] mt-0.5">Top 5% bakery in Indiranagar</p>              </div>              <div className="flex items-center gap-2 text-[10px] text-[#6d7a77] font-bold">                <span className="w-2 h-2 rounded-full bg-[#00685f]" />                <span>District avg: 62%</span>              </div>            </div>          </div>          {
+  }          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6 pt-2"><div className="flex flex-col gap-1 max-w-2xl"><h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#131b2e] tracking-tight">Welcome, {providerUser?.name || "Provider"}</h1><p className="text-xs sm:text-sm text-[#3d4947]">Here&apos;s your current inventory and incoming pickups.</p></div><div className="flex items-center gap-3 flex-wrap"><button onClick={() => setShowScanModal(true)} type="button" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#e2e7ff] hover:bg-[#dae2fd] text-[#131b2e] transition-all font-headline font-bold text-xs shadow-xs active:scale-95 cursor-pointer"><span className="material-symbols-outlined text-[#00685f] text-[20px]">qr_code_scanner</span><span>Scan Customer QR</span></button><button onClick={() => setShowCreateBatchModal(true)} type="button" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#00685f] hover:bg-[#008378] text-white font-headline font-bold text-xs shadow-md transition-all active:scale-95 cursor-pointer"><span className="material-symbols-outlined text-[20px]">add_circle</span><span>Create Surplus Listing</span></button></div></div>            {
+  } {
+    /* Provider metrics */
+  }          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">{[
+      ["Listings", dashboardLoading || dashboardError ? "—" : providerListings.length, "Owned by your account", "inventory_2"],
+      ["Quantity listed", dashboardLoading || dashboardError ? "—" : providerListings.reduce((total, listing) => total + listing.quantity, 0), "Across your listings", "inventory"],
+      ["Remaining", dashboardLoading || dashboardError ? "—" : providerListings.reduce((total, listing) => total + listing.remainingQuantity, 0), "Available to reserve", "inventory"],
+      ["Waiting pickups", dashboardLoading || dashboardError ? "—" : pickups.length, "Reservations to collect", "qr_code_scanner"],
+    ].map(([label, value, caption, icon]) => <article key={label} className="rounded-2xl border border-[#dae2fd] bg-white p-5 shadow-xs"><div className="flex items-start justify-between"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#eaedff] text-[#00685f]"><span className="material-symbols-outlined text-[22px]">{icon}</span></div><span className="text-[10px] font-bold text-[#6d7a77]">Provider</span></div><div className="mt-4"><div className="font-headline text-3xl font-extrabold text-[#131b2e]">{value}</div><h2 className="mt-1 text-xs font-bold text-[#3d4947]">{label}</h2><p className="mt-1 text-xs text-[#6d7a77]">{caption}</p></div></article>)}</div>          {
     /* Main Workstation Layout: 65% Table / 35% Live Queue */
   }          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">            {
     /* Left: Active Surplus Batches (8 cols) */
   }            <div className="lg:col-span-8 flex flex-col gap-4">              <div className="bg-white rounded-2xl p-6 shadow-xs border border-[#dae2fd]">                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 gap-2 border-b border-[#eaedff]">                  <div>                    <h2 className="font-headline text-lg font-bold text-[#131b2e]">                      Active Surplus Batches                    </h2>                    <p className="text-xs text-[#3d4947]">                      Inventory release status, claim velocity, and quick controls                    </p>                  </div>                  <div className="inline-flex items-center gap-1 bg-[#f2f3ff] p-1 rounded-full text-xs font-bold">                    <button onClick={() => setBatchTab("today")} className={`px-3 py-1 rounded-full cursor-pointer transition-colors ${batchTab === "today" ? "bg-white text-[#131b2e] shadow-xs" : "text-[#6d7a77] hover:text-[#131b2e]"}`} type="button">                      Today                    </button>                    <button onClick={() => setBatchTab("past")} className={`px-3 py-1 rounded-full cursor-pointer transition-colors ${batchTab === "past" ? "bg-white text-[#131b2e] shadow-xs" : "text-[#6d7a77] hover:text-[#131b2e]"}`} type="button">                      Past Batches                    </button>                  </div>                </div>                {
     /* Batch rows */
-  }                <div className="flex flex-col gap-3 mt-4">                  {batches.map((batch) => <div key={batch.id} className="rounded-xl bg-[#f2f3ff]/70 hover:bg-[#f2f3ff] transition-all p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-[#eaedff]">                      <div className="flex items-start sm:items-center gap-4 min-w-0">                        <div className="w-16 h-16 rounded-xl bg-[#eaedff] overflow-hidden shrink-0 relative">                          <img className="w-full h-full object-cover" alt={batch.title} src={batch.image} />                          {batch.status === "live" && <span className="absolute bottom-0 right-0 left-0 bg-[#283044]/85 text-[9px] text-center font-bold uppercase tracking-wider py-0.5 text-white">                              Live                            </span>}                        </div>                        <div className="flex flex-col min-w-0">                          <div className="flex items-center gap-2 flex-wrap">                            <h3 className="font-headline text-sm font-bold text-[#131b2e] truncate">                              {batch.title}                            </h3>                            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${batch.status === "live" ? "bg-[#ffdbce] text-[#370e00]" : "bg-[#89f5e7] text-[#00201d]"}`}>                              {batch.status === "live" && <span className="w-1.5 h-1.5 rounded-full bg-[#fd651e] animate-ping" />}                              {batch.statusLabel}                            </span>                          </div>                          <div className="flex items-center gap-2 text-xs text-[#3d4947] mt-1 flex-wrap">                            <span className="font-headline font-bold text-[#00685f]">                              ?{batch.rescuePrice}                            </span>                            <span className="text-[#6d7a77] line-through text-[11px]">                              ?{batch.originalPrice}                            </span>                            <span>�</span>                            <span>                              <strong>{batch.claimed}</strong> / {batch.total} claimed                            </span>                            <span className={batch.status === "live" ? "text-[#a73a00] font-bold" : "text-[#00685f] font-semibold"}>                              � {batch.note}                            </span>                          </div>                        </div>                      </div>                      {
-    /* Claim progress & Actions */
-  }                      <div className="flex items-center justify-between md:justify-end gap-4 shrink-0">                        {batch.status === "live" && <div className="hidden sm:flex flex-col items-end gap-1 w-28">                            <span className="text-[10px] font-bold text-[#6d7a77]">                              {batch.percentRescued}% Rescued                            </span>                            <div className="w-full bg-[#dae2fd] h-2 rounded-full overflow-hidden">                              <div className="bg-[#00685f] h-full rounded-full" style={{ width: `${batch.percentRescued}%` }} />                            </div>                          </div>}                        <div className="flex items-center gap-1.5">                          {batch.status === "live" ? <>                              <button onClick={() => alert(`Editing batch: ${batch.title}`)} className="px-3 py-1.5 rounded-full bg-white hover:bg-[#eaedff] text-[#131b2e] text-xs font-semibold transition-all shadow-xs border border-[#dae2fd] cursor-pointer" type="button">                                Edit                              </button>                              <button onClick={() => setBatches((prev) => prev.map((b) => b.id === batch.id ? { ...b, status: "ended", statusLabel: "Paused" } : b))} className="px-3 py-1.5 rounded-full bg-white hover:bg-[#eaedff] text-[#131b2e] text-xs font-semibold transition-all shadow-xs border border-[#dae2fd] cursor-pointer" type="button">                                Pause                              </button>                              <button onClick={() => alert(`Active batch orders for: ${batch.title}`)} className="p-1.5 rounded-full hover:bg-[#eaedff] text-[#3d4947] transition-all cursor-pointer" title="View Batch Orders" type="button">                                <span className="material-symbols-outlined text-[18px]">                                  list_alt                                </span>                              </button>                            </> : <button onClick={() => {
-    setBatches((prev) => prev.map((b) => b.id === batch.id ? { ...b, status: "live", statusLabel: "Live Now", claimed: 0, note: `${b.total} available` } : b));
-  }} className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#eaedff] hover:bg-[#dae2fd] text-[#00685f] text-xs font-bold transition-all cursor-pointer" type="button">                              <span className="material-symbols-outlined text-[15px]">replay</span>                              Relist Tomorrow                            </button>}                        </div>                      </div>                    </div>)}                </div>              </div>              {
+  }                <div className="mt-4 flex flex-col gap-3">{dashboardLoading ? <p>Loading your listings...</p> : dashboardError ? <p role="alert">{dashboardError}</p> : providerListings.length === 0 ? <p>You have no listings yet.</p> : providerListings.map((listing) => <article key={listing._id} className="rounded-xl border border-[#eaedff] bg-[#f2f3ff]/70 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-headline text-sm font-bold text-[#131b2e]">{listing.title}</h3><p className="mt-1 text-xs text-[#3d4947]">{listing.category} · {listing.pickupLocation}</p></div><span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-[#00685f]">{listing.status}</span></div><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#3d4947]"><span>Quantity: {listing.quantity}</span><span>Remaining: {listing.remainingQuantity}</span><span>Expires: {listing.expiryTime ? new Date(listing.expiryTime).toLocaleString() : "—"}</span>{listing.rescuePriority && <span>Rescue priority: {listing.rescuePriority}</span>}</div></article>)}</div></div>              {
     /* Live Kitchen Operations Notice */
-  }              <div className="p-4 rounded-2xl bg-[#f2f3ff] border border-[#eaedff] flex flex-col sm:flex-row sm:items-center justify-between gap-4">                <div className="flex items-center gap-3">                  <div className="w-9 h-9 rounded-full bg-[#89f5e7]/60 text-[#00685f] flex items-center justify-center shrink-0">                    <span className="material-symbols-outlined text-[20px]">                      notifications_active                    </span>                  </div>                  <div>                    <h4 className="font-headline font-bold text-xs text-[#131b2e]">                      Auto-bagging tip                    </h4>                    <p className="text-xs text-[#3d4947]">                      Pre-pack the 7 remaining sourdough bags at packaging station #2 for frictionless                      10-second handoffs.                    </p>                  </div>                </div>                <button onClick={() => alert("Printing 7 dispatch label slips for packaging station #2...")} className="px-3.5 py-1.5 rounded-full bg-white text-[#131b2e] hover:bg-[#eaedff] text-xs font-bold shrink-0 shadow-xs border border-[#dae2fd] transition-all cursor-pointer" type="button">                  Print Bag Slips (7)                </button>              </div>            </div>            {
+              }            </div>            {
     /* Right: Live Pickup Queue (4 cols) */
-  }            <div className="lg:col-span-4 flex flex-col gap-4">              <div className="bg-white rounded-2xl p-6 shadow-xs border border-[#dae2fd] flex flex-col gap-4">                <div className="flex items-center justify-between">                  <div className="flex items-center gap-2">                    <span className="w-2.5 h-2.5 rounded-full bg-[#00685f] animate-pulse" />                    <h2 className="font-headline text-lg font-bold text-[#131b2e]">                      Incoming Pickups                    </h2>                  </div>                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#eaedff] text-[#3d4947]">                    {pickups.filter((p) => p.status === "waiting").length} Waiting                  </span>                </div>                {
+  }            <div className="lg:col-span-4 flex flex-col gap-4">              <div className="bg-white rounded-2xl p-6 shadow-xs border border-[#dae2fd] flex flex-col gap-4">                <div className="flex items-center justify-between">                  <div className="flex items-center gap-2">                    <span className="w-2.5 h-2.5 rounded-full bg-[#00685f] animate-pulse" />                    <h2 className="font-headline text-lg font-bold text-[#131b2e]">                      Incoming Pickups                    </h2>                  </div>                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#eaedff] text-[#3d4947]">                    {pickups.length} Waiting                  </span>                </div>                {
     /* Quick Manual Code Entry */
-  }                <form onSubmit={(e) => {
-    e.preventDefault();
-    handleManualVerify();
-  }} className="bg-[#f2f3ff] p-2 rounded-xl flex items-center gap-2 border border-[#eaedff]">                  <span className="material-symbols-outlined text-[#6d7a77] text-[20px] pl-1">                    search                  </span>                  <input value={manualCode} onChange={(e) => setManualCode(e.target.value)} className="w-full bg-transparent text-xs text-[#131b2e] placeholder:text-[#6d7a77] focus:outline-none font-bold uppercase tracking-wider" placeholder="Enter Pickup Code (e.g. FR-4821)" type="text" />                  <button type="submit" className="px-3 py-1 bg-[#00685f] text-white rounded-full font-headline text-[11px] font-bold shrink-0 hover:bg-[#008378] transition-all cursor-pointer">                    Verify                  </button>                </form>                {
+  }                <form onSubmit={(event) => { event.preventDefault(); handleManualVerify(); }} className="bg-[#f2f3ff] p-2 rounded-xl flex items-center gap-2 border border-[#eaedff]"><span className="material-symbols-outlined text-[#6d7a77] text-[20px] pl-1">search</span><input value={manualCode} onChange={(event) => setManualCode(event.target.value)} className="w-full bg-transparent text-xs text-[#131b2e] placeholder:text-[#6d7a77] focus:outline-none font-bold uppercase tracking-wider" placeholder="Enter pickup code" type="text" /><button type="submit" disabled={verifyingReservationId === "manual"} className="px-3 py-1 bg-[#00685f] text-white rounded-full font-headline text-[11px] font-bold shrink-0 hover:bg-[#008378] transition-all cursor-pointer disabled:opacity-60">{verifyingReservationId === "manual" ? "Verifying..." : "Verify"}</button></form>                {
     /* Queue Items */
-  }                {pickups.map((pickup) => <div key={pickup.id} className={`rounded-xl p-4 flex flex-col gap-2.5 transition-all border ${pickup.isApproaching ? "bg-[#f2f3ff] border-l-4 border-l-[#00685f] border-[#dae2fd]" : "bg-[#f2f3ff]/60 border-[#eaedff]"}`}>                    <div className="flex items-start justify-between">                      <div className="flex items-center gap-2.5">                        <div className="w-9 h-9 rounded-full bg-[#eaedff] flex items-center justify-center font-headline text-xs font-bold text-[#00685f]">                          {pickup.customerInitials}                        </div>                        <div>                          <h4 className="font-headline font-bold text-xs text-[#131b2e]">                            {pickup.customerName}                          </h4>                          <span className="text-[10px] font-mono text-[#6d7a77] font-bold">                            #{pickup.code}                          </span>                        </div>                      </div>                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${pickup.isApproaching ? "bg-[#ffdbce] text-[#370e00]" : "bg-[#eaedff] text-[#3d4947]"}`}>                        <span className="material-symbols-outlined text-[13px]">                          {pickup.isApproaching ? "near_me" : "directions_walk"}                        </span>                        {pickup.eta}                      </span>                    </div>                    <div className="flex items-center justify-between text-xs bg-white px-3 py-1.5 rounded-full border border-[#eaedff]">                      <span className="text-[#3d4947]">{pickup.itemDesc}</span>                      <span className="font-bold text-[#131b2e]">                        ?{pickup.amount}{" "}                        <span className="text-[10px] text-[#00685f] font-semibold">(Paid)</span>                      </span>                    </div>                    <div className="pt-1">                      {pickup.status === "waiting" && pickup.isApproaching ? <button onClick={() => handleVerifySinglePickup(pickup.id)} type="button" className="w-full py-2 rounded-full bg-[#00685f] hover:bg-[#008378] text-white font-headline text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1 cursor-pointer">                          <span className="material-symbols-outlined text-[16px]">verified</span>                          Verify Pickup                        </button> : pickup.status === "ready" ? <div className="w-full py-1.5 rounded-full bg-[#e2e7ff] text-[#00685f] text-center text-xs font-bold">                          ? Bag Packaged &amp; Ready                        </div> : pickup.status === "verified" ? <div className="w-full py-1.5 rounded-full bg-[#89f5e7]/40 text-[#00201d] text-center text-xs font-bold">                          ? Order Handed Off                        </div> : <button onClick={() => handleMarkReady(pickup.id)} type="button" className="w-full py-2 rounded-full bg-white hover:bg-[#eaedff] text-[#131b2e] font-headline text-xs font-bold transition-all border border-[#dae2fd] flex items-center justify-center gap-1 cursor-pointer">                          <span className="material-symbols-outlined text-[16px]">check</span>                          Mark Ready                        </button>}                    </div>                  </div>)}                {
+  }                {dashboardLoading ? <p className="rounded-xl border border-[#eaedff] bg-[#f2f3ff]/70 p-4 text-sm text-[#3d4947]">Loading incoming pickups...</p> : dashboardError ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{dashboardError}</p> : pickups.length === 0 ? <p className="rounded-xl border border-[#eaedff] bg-[#f2f3ff]/70 p-4 text-sm text-[#3d4947]">No incoming pickups.</p> : pickups.map((reservation) => <article key={reservation._id} className="rounded-xl border border-[#eaedff] bg-[#f2f3ff]/70 p-4"><div className="flex items-start justify-between gap-3"><div><h3 className="font-headline text-sm font-bold text-[#131b2e]">{reservation.listing?.title || "Food listing"}</h3><p className="mt-1 text-xs text-[#3d4947]">Customer: {reservation.user?.name || "User"}</p></div><span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-[#00685f]">{reservation.status}</span></div><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#3d4947]"><span>Quantity: {reservation.quantity}</span><span>Pickup code: <strong className="font-mono">{reservation.pickupCode}</strong></span><span>Reserved: {reservation.createdAt ? new Date(reservation.createdAt).toLocaleString() : "—"}</span></div><button onClick={() => handleVerifyPickupCode(reservation.pickupCode, reservation._id)} type="button" disabled={verifyingReservationId === reservation._id} className="mt-3 w-full rounded-full bg-[#00685f] py-2 text-xs font-bold text-white transition-all hover:bg-[#008378] disabled:cursor-not-allowed disabled:opacity-60">{verifyingReservationId === reservation._id ? "Verifying pickup..." : "Verify Pickup"}</button>{reservationVerifyMessages[reservation._id] && <p role="alert" className="mt-2 text-xs text-red-700">{reservationVerifyMessages[reservation._id].message}</p>}</article>) }                {
     /* Instructions reminder */
   }                <div className="p-3 rounded-xl bg-[#f2f3ff] text-[11px] text-[#3d4947] flex items-start gap-2 border border-[#eaedff]">                  <span className="material-symbols-outlined text-[16px] text-[#00685f] shrink-0 mt-0.5">                    info                  </span>                  <span>                    Payment collected online. Confirm verification code or scan barcode on customer&apos;s                    screen.                  </span>                </div>              </div>            </div>          </div>          {
     /* Bottom Section: Smart Surplus Forecast */
@@ -114,13 +226,13 @@ export const ProviderHubScreen = ({ onSwitchToUserView }) => {
     /* Simulated scanner viewfinder */
   }            <div className="relative w-full h-56 bg-[#131b2e] rounded-2xl overflow-hidden flex flex-col items-center justify-center p-4 text-center">              <div className="w-40 h-40 border-2 border-dashed border-[#89f5e7] rounded-xl relative flex items-center justify-center">                <div className="w-full h-0.5 bg-[#89f5e7] shadow-[0_0_8px_#89f5e7] animate-pulse" />              </div>              <span className="text-[11px] text-[#89f5e7] font-semibold mt-3">                Aim scanner at customer&apos;s phone screen              </span>            </div>            {
     /* Quick verify buttons for test codes */
-  }            <div className="space-y-2">              <span className="text-[11px] text-[#6d7a77] font-bold uppercase tracking-wider block">                Quick Test Simulators:              </span>              <div className="flex gap-2">                <button onClick={() => {
-    handleManualVerify("FR-4821");
+  }            <div className="space-y-2">              <span className="text-[11px] text-[#6d7a77] font-bold uppercase tracking-wider block">                Quick pickup code shortcuts:              </span>              <div className="flex gap-2">                <button onClick={() => {
+    handleManualVerify(pickups[0]?.pickupCode || "");
     setShowScanModal(false);
-  }} className="flex-1 py-2 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] text-xs font-bold text-[#00685f]">                  Scan #FR-4821 (Nishtha)                </button>                <button onClick={() => {
-    handleManualVerify("FR-4799");
+  }} className="flex-1 py-2 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] text-xs font-bold text-[#00685f]">                  Scan first incoming pickup                </button>                <button onClick={() => {
+    handleManualVerify(pickups[1]?.pickupCode || "");
     setShowScanModal(false);
-  }} className="flex-1 py-2 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] text-xs font-bold text-[#00685f]">                  Scan #FR-4799 (Rahul)                </button>              </div>            </div>          </div>        </div>}      {
+  }} className="flex-1 py-2 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] text-xs font-bold text-[#00685f]">                  Scan second incoming pickup                </button>              </div>            </div>          </div>        </div>}      {
     /* MODAL 2: Create Surplus Listing */
-  }      {showCreateBatchModal && <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-xs">          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">            <div className="flex items-center justify-between pb-3 border-b border-[#eaedff]">              <div className="flex items-center gap-2">                <span className="material-symbols-outlined text-[#00685f]">add_circle</span>                <h3 className="font-headline font-bold text-base text-[#131b2e]">                  Create Surplus Batch Listing                </h3>              </div>              <button onClick={() => setShowCreateBatchModal(false)} className="p-1 rounded-full text-[#6d7a77] hover:bg-[#f2f3ff]">                ?              </button>            </div>            <form onSubmit={handleCreateBatch} className="space-y-4">              <div>                <label className="text-xs font-bold text-[#131b2e] block mb-1">                  Surplus Batch Title                </label>                <input type="text" required value={newBatchTitle} onChange={(e) => setNewBatchTitle(e.target.value)} className="w-full px-3 py-2 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:outline-none focus:ring-1 focus:ring-[#00685f]" />              </div>              <div className="grid grid-cols-3 gap-3">                <div>                  <label className="text-[11px] font-bold text-[#6d7a77] block mb-1">                    Original Price                  </label>                  <div className="relative">                    <span className="absolute left-2.5 top-2 text-xs font-bold text-[#6d7a77]">                      ?                    </span>                    <input type="number" required value={newBatchOriginal} onChange={(e) => setNewBatchOriginal(Number(e.target.value))} className="w-full pl-6 pr-2 py-2 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:outline-none" />                  </div>                </div>                <div>                  <label className="text-[11px] font-bold text-[#00685f] block mb-1">                    Rescue Price (65% off)                  </label>                  <div className="relative">                    <span className="absolute left-2.5 top-2 text-xs font-bold text-[#00685f]">                      ?                    </span>                    <input type="number" required value={newBatchRescue} onChange={(e) => setNewBatchRescue(Number(e.target.value))} className="w-full pl-6 pr-2 py-2 bg-[#f4fffc] border border-[#00685f] rounded-xl text-xs font-bold text-[#00685f] focus:outline-none" />                  </div>                </div>                <div>                  <label className="text-[11px] font-bold text-[#6d7a77] block mb-1">                    Quantity                  </label>                  <input type="number" required min={1} max={50} value={newBatchQty} onChange={(e) => setNewBatchQty(Number(e.target.value))} className="w-full px-3 py-2 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:outline-none" />                </div>              </div>              <div className="p-3 rounded-xl bg-[#f2f3ff] text-[11px] text-[#3d4947] flex items-center gap-2">                <span className="material-symbols-outlined text-[#00685f] text-[16px]">                  auto_awesome                </span>                <span>AI suggested rescue price gives optimal sellout probability of 94%.</span>              </div>              <div className="flex justify-end gap-2 pt-2">                <button type="button" onClick={() => setShowCreateBatchModal(false)} className="px-4 py-2 rounded-full text-xs font-semibold text-[#6d7a77] hover:bg-[#f2f3ff]">                  Cancel                </button>                <button type="submit" className="px-5 py-2 rounded-full text-xs font-bold bg-[#00685f] text-white hover:bg-[#008378] shadow-sm">                  Publish Surplus Drop                </button>              </div>            </form>          </div>        </div>}    </div>;
+  }      {showCreateBatchModal && <ProviderListingCreateModal title={newBatchTitle} setTitle={setNewBatchTitle} originalPrice={newBatchOriginal} setOriginalPrice={setNewBatchOriginal} rescuePrice={newBatchRescue} setRescuePrice={setNewBatchRescue} quantity={newBatchQty} setQuantity={setNewBatchQty} onClose={() => setShowCreateBatchModal(false)} onCreated={(message) => { setShowCreateBatchModal(false); onListingCreated?.(message); }} />}    </div>;
 };

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { SURPLUS_ITEMS, INDIRANAGAR_MAP_URL } from "../data/mockData.js";
 export const DiscoverScreen = ({
   onSelectItem,
@@ -6,6 +6,7 @@ export const DiscoverScreen = ({
   onQuickGrabAll
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [listings,setListings] = useState([])
   const [selectedRadius, setSelectedRadius] = useState("Within 3 km");
   const [radiusDropdownOpen, setRadiusDropdownOpen] = useState(false);
   const [selectedDietaryPill, setSelectedDietaryPill] = useState("all");
@@ -18,6 +19,60 @@ export const DiscoverScreen = ({
     halal: false
   });
   const [showMapModal, setShowMapModal] = useState(false);
+
+  const getExpiryText = (expiryTime) => {
+    if (!expiryTime) return "Ends soon";
+    const diffMs = new Date(expiryTime) - new Date();
+    if (diffMs <= 0) return "Expired";
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 60) return `${diffMins}m left`;
+    const diffHours = Math.floor(diffMins / 60);
+    const remMins = diffMins % 60;
+    return `${diffHours}h ${remMins > 0 ? remMins + "m" : ""} left`;
+  };
+
+  //fetch food from backend
+  useEffect(() => {
+    const fetchListings = async () => {
+      try{
+        const response = await fetch("http://localhost:5000/api/listings");
+        const data = await response.json();
+
+        if(data.success){
+          const backendListings = data.listings || [];
+          const formattedListings = backendListings.map((item) => {
+            const origPrice = Number(item.originalPrice) || 0;
+            const resPrice = Number(item.rescuePrice) || 0;
+            const discPercent = origPrice > 0 ? Math.round(((origPrice - resPrice) / origPrice) * 100) : 0;
+            const cat = item.category || "Surplus Food";
+
+            return {
+              ...item,
+              providerName: item.provider?.name || item.providerName || "Local Provider",
+              dietaryTags: Array.isArray(item.dietaryTags) && item.dietaryTags.length > 0
+                ? item.dietaryTags
+                : [cat, cat.toLowerCase().includes("veg") ? "Vegetarian" : "All Diets"],
+              originalPrice: origPrice,
+              rescuePrice: resPrice,
+              discountPercent: discPercent,
+              mainImage: item.mainImage || "/images/food-placeholder.svg",
+              stockLeft: item.remainingQuantity !== undefined ? item.remainingQuantity : item.quantity,
+              expiresInText: getExpiryText(item.expiryTime),
+              distanceKm: item.distanceKm || 1.2,
+            };
+          });
+          setListings(formattedListings);
+        }
+
+      }
+      catch(error){
+        console.error("Failed to fetch listings:",error);
+      }
+    }
+
+    fetchListings()
+  }, [])
+
   const radiusOptions = ["Within 1 km", "Within 3 km", "Within 5 km", "All Indiranagar"];
   const resetFilters = () => {
     setSearchQuery("");
@@ -47,7 +102,7 @@ export const DiscoverScreen = ({
     setSelectedCategories(updated);
   };
   const filteredItems = useMemo(() => {
-    return SURPLUS_ITEMS.filter((item) => {
+    return listings.filter((item) => {
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchTitle = item.title.toLowerCase().includes(q);
@@ -65,7 +120,7 @@ export const DiscoverScreen = ({
       if (!selectedCategories.includes("All Surplus")) {
         if (!selectedCategories.includes(item.category)) return false;
       }
-      if (item.rescuePrice > maxPrice) return false;
+      // if (item.rescuePrice > maxPrice) return false;
       if (dietaryPrefs.pureVeg) {
         if (!item.dietaryTags.some((t) => t.includes("Pure Veg"))) return false;
       }
@@ -74,9 +129,9 @@ export const DiscoverScreen = ({
       }
       return true;
     });
-  }, [searchQuery, selectedDietaryPill, selectedCategories, maxPrice, dietaryPrefs]);
-  const priorityItems = filteredItems.filter((i) => i.urgent);
-  const eveningItems = filteredItems.filter((i) => !i.urgent);
+  }, [listings,searchQuery, selectedDietaryPill, selectedCategories, maxPrice, dietaryPrefs]);
+  const priorityItems = filteredItems.filter((i) => i.rescuePriority === "HIGH");
+  const eveningItems = filteredItems.filter((i) => i.rescuePriority !== "HIGH");
   return <div className="flex flex-col w-full pb-16">
       <div className="max-w-7xl mx-auto w-full px-4 md:px-8 py-8 flex flex-col gap-8">
         {
@@ -419,49 +474,63 @@ export const DiscoverScreen = ({
                 </div>
                 <div>
                   <p className="font-headline font-bold text-sm text-[#370e00]">
-                    4 Listings Expiring in Next 35 Minutes in Indiranagar
+                    {priorityItems.length > 0
+                      ? `${priorityItems.length} Urgent Listing${priorityItems.length > 1 ? "s" : ""} Expiring Soon in ${currentNeighborhood.split(",")[0]}`
+                      : `Surplus Food Marketplace in ${currentNeighborhood.split(",")[0]}`}
                   </p>
                   <p className="text-xs text-[#7f2b00]">
-                    Hot kitchen batches ready right now. Reserving prevents safe surplus from landfill.
+                    Fresh kitchen batches ready for pickup. Reserving prevents safe surplus food from going to waste.
                   </p>
                 </div>
               </div>
               <button
-    onClick={onQuickGrabAll}
+    onClick={() => {
+      if (filteredItems.length > 0) onSelectItem(filteredItems[0]);
+      else if (listings.length > 0) onSelectItem(listings[0]);
+    }}
     className="shrink-0 px-4 py-2 bg-[#a73a00] text-white rounded-full text-xs font-bold hover:bg-[#fd651e] transition-colors shadow-sm cursor-pointer whitespace-nowrap"
   >
-                Quick Grab All
+                Quick Reserve First
               </button>
             </div>
+
+            {filteredItems.length === 0 && (
+              <div className="bg-white rounded-2xl p-12 text-center border border-[#dae2fd]/60 space-y-3">
+                <div className="w-12 h-12 rounded-full bg-[#f2f3ff] text-[#00685f] flex items-center justify-center mx-auto">
+                  <span className="material-symbols-outlined text-[24px]">inventory_2</span>
+                </div>
+                <h3 className="font-headline text-lg font-bold text-[#131b2e]">No surplus food listings match your filters</h3>
+                <p className="text-xs text-[#53615e] max-w-sm mx-auto">
+                  Try adjusting your search keywords, clearing dietary filters, or checking back soon as local providers post evening batches.
+                </p>
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="px-4 py-2 rounded-full bg-[#00685f] text-white text-xs font-bold hover:bg-[#008378] transition-colors"
+                >
+                  Reset Filters
+                </button>
+              </div>
+            )}
 
             {
     /* SECTION 1: High Rescue Priority */
   }
-            <section className="flex flex-col gap-4">
+            {priorityItems.length > 0 && <section className="flex flex-col gap-4">
               <div className="flex items-baseline justify-between">
                 <div className="flex items-center gap-2">
                   <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#131b2e]">
                     High Rescue Priority
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full bg-[#ffdbce] text-[#370e00] text-[11px] font-bold tracking-wide">
-                    CRITICAL
+                    CRITICAL ({priorityItems.length})
                   </span>
                 </div>
-                <button
-    onClick={() => {
-      setSelectedCategories(["All Surplus"]);
-      setMaxPrice(250);
-    }}
-    className="text-xs text-[#00685f] hover:underline font-semibold flex items-center gap-1 cursor-pointer"
-  >
-                  View all 4 expiring
-                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                </button>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                 {priorityItems.map((item) => <article
-    key={item.id}
+    key={item._id || item.id}
     onClick={() => onSelectItem(item)}
     className="bg-white rounded-2xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group border border-[#dae2fd]/60 cursor-pointer"
   >
@@ -501,6 +570,9 @@ export const DiscoverScreen = ({
                         <p className="text-xs text-[#3d4947] line-clamp-2 leading-relaxed">
                           {item.description}
                         </p>
+                        <div>
+                          Rescue Priority: {item.rescuePriority}
+                        </div>
                       </div>
                     </div>
 
@@ -537,12 +609,12 @@ export const DiscoverScreen = ({
                     </div>
                   </article>)}
               </div>
-            </section>
+            </section>}
 
             {
     /* SECTION 2: Available This Evening */
   }
-            <section className="flex flex-col gap-4 pt-4">
+            {eveningItems.length > 0 && <section className="flex flex-col gap-4 pt-4">
               <div className="flex items-baseline justify-between">
                 <div>
                   <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#131b2e]">
@@ -552,12 +624,12 @@ export const DiscoverScreen = ({
                     Standard closing pickups scheduled between 8:30 PM – 10:30 PM.
                   </p>
                 </div>
-                <span className="text-xs text-[#6d7a77]">18 items listed</span>
+                <span className="text-xs text-[#6d7a77]">{eveningItems.length} items listed</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                 {eveningItems.map((item) => <article
-    key={item.id}
+    key={item._id || item.id}
     onClick={() => onSelectItem(item)}
     className="bg-white rounded-2xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group border border-[#dae2fd]/60 cursor-pointer"
   >
@@ -588,6 +660,9 @@ export const DiscoverScreen = ({
                         <h3 className="font-headline text-base font-bold text-[#131b2e] group-hover:text-[#00685f] transition-colors leading-snug">
                           {item.title}
                         </h3>
+                        <div className="text-xs font-bold text-[#00685f]">
+                          Rescue Priority: {item.rescuePriority}
+                        </div>
                         <p className="text-xs text-[#3d4947] line-clamp-2 leading-relaxed">
                           {item.description}
                         </p>
@@ -626,7 +701,7 @@ export const DiscoverScreen = ({
                     </div>
                   </article>)}
               </div>
-            </section>
+            </section>}
           </main>
         </div>
 
