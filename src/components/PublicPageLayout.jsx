@@ -6,7 +6,6 @@ import { InfoModal } from "./InfoModals";
 
 export default function PublicPageLayout({ children }) {
   const navigate = useNavigate();
-  const [neighborhood, setNeighborhood] = useState("Indiranagar, Bengaluru");
   const [infoModalType, setInfoModalType] = useState(null);
 
   return (
@@ -16,8 +15,6 @@ export default function PublicPageLayout({ children }) {
         onNavigate={(screen) => navigate(screen === "provider-hub" ? "/provider" : screen === "my-reservations" ? "/reservations" : "/discover")}
         onOpenHowItWorks={() => setInfoModalType("how-it-works")}
         onOpenImpact={() => setInfoModalType("impact")}
-        currentNeighborhood={neighborhood}
-        onSelectNeighborhood={setNeighborhood}
       />
       <main className="flex-1 pt-20">{children}</main>
       <Footer

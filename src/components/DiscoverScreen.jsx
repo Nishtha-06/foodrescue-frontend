@@ -1,14 +1,10 @@
 import { useState, useMemo, useEffect } from "react";
-import { SURPLUS_ITEMS, INDIRANAGAR_MAP_URL } from "../data/mockData.js";
 export const DiscoverScreen = ({
   onSelectItem,
-  currentNeighborhood,
   onQuickGrabAll
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [listings,setListings] = useState([])
-  const [selectedRadius, setSelectedRadius] = useState("Within 3 km");
-  const [radiusDropdownOpen, setRadiusDropdownOpen] = useState(false);
   const [selectedDietaryPill, setSelectedDietaryPill] = useState("all");
   const [selectedCategories, setSelectedCategories] = useState(["All Surplus"]);
   const [maxPrice, setMaxPrice] = useState(150);
@@ -18,7 +14,6 @@ export const DiscoverScreen = ({
     containsEgg: true,
     halal: false
   });
-  const [showMapModal, setShowMapModal] = useState(false);
 
   const getExpiryText = (expiryTime) => {
     if (!expiryTime) return "Ends soon";
@@ -73,10 +68,8 @@ export const DiscoverScreen = ({
     fetchListings()
   }, [])
 
-  const radiusOptions = ["Within 1 km", "Within 3 km", "Within 5 km", "All Indiranagar"];
   const resetFilters = () => {
     setSearchQuery("");
-    setSelectedRadius("Within 3 km");
     setSelectedDietaryPill("all");
     setSelectedCategories(["All Surplus"]);
     setMaxPrice(150);
@@ -145,12 +138,9 @@ export const DiscoverScreen = ({
                 Live Neighborhood Inventory
               </div>
               <h1 className="font-headline text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#131b2e] tracking-tight">
-                Rescue Food Near You in {currentNeighborhood.split(",")[0]}
+                Surplus Food Marketplace
               </h1>
-              <p className="text-base sm:text-lg text-[#3d4947] max-w-2xl font-normal leading-relaxed">
-                Fresh, edible surplus food from top bakeries, cafes, and restaurants at 50–70% off.
-                Reserve online, pick up before closing.
-              </p>
+              <p className="text-base sm:text-lg text-[#3d4947] max-w-2xl font-normal leading-relaxed">Discover fresh surplus food available for reservation near you and help reduce food waste.</p>
             </div>
 
             {
@@ -164,7 +154,7 @@ export const DiscoverScreen = ({
                 <span className="font-headline font-bold text-base text-[#131b2e] block leading-tight">
                   186.4 kg CO₂e
                 </span>
-                <span className="text-xs text-[#3d4947]">Prevented in Bengaluru today</span>
+                <span className="text-xs text-[#3d4947]">Food waste prevented today</span>
               </div>
             </div>
           </div>
@@ -193,36 +183,6 @@ export const DiscoverScreen = ({
   >
                   <span className="material-symbols-outlined text-[16px]">close</span>
                 </button>}
-            </div>
-
-            {
-    /* Radius Dropdown Selector */
-  }
-            <div className="relative">
-              <button
-    type="button"
-    onClick={() => setRadiusDropdownOpen(!radiusDropdownOpen)}
-    className="flex items-center gap-2 px-4 py-3 bg-[#f2f3ff] rounded-xl cursor-pointer hover:bg-[#eaedff] transition-colors text-sm font-semibold text-[#131b2e]"
-  >
-                <span className="material-symbols-outlined text-[#00685f] text-[20px]">near_me</span>
-                <span>{selectedRadius}</span>
-                <span className="material-symbols-outlined text-[#3d4947] text-[18px]">
-                  {radiusDropdownOpen ? "keyboard_arrow_up" : "keyboard_arrow_down"}
-                </span>
-              </button>
-
-              {radiusDropdownOpen && <div className="absolute top-full left-0 mt-1 w-44 bg-white rounded-xl shadow-lg border border-[#dae2fd] py-1 z-30">
-                  {radiusOptions.map((opt) => <button
-    key={opt}
-    onClick={() => {
-      setSelectedRadius(opt);
-      setRadiusDropdownOpen(false);
-    }}
-    className={`w-full text-left px-4 py-2 text-xs hover:bg-[#f2f3ff] ${selectedRadius === opt ? "text-[#00685f] font-bold bg-[#f4fffc]" : "text-[#131b2e]"}`}
-  >
-                      {opt}
-                    </button>)}
-                </div>}
             </div>
 
             {
@@ -436,28 +396,6 @@ export const DiscoverScreen = ({
               </div>
             </div>
 
-            {
-    /* Local Map Snapshot Preview */
-  }
-            <div className="mt-2 rounded-xl bg-[#eaedff] p-3 flex flex-col gap-2">
-              <div className="flex items-center justify-between text-[#131b2e]">
-                <span className="font-headline font-bold text-xs">Indiranagar Map</span>
-                <span className="material-symbols-outlined text-[18px] text-[#00685f]">map</span>
-              </div>
-              <div
-    onClick={() => setShowMapModal(true)}
-    className="w-full h-24 bg-cover bg-center rounded-lg shadow-inner relative flex items-center justify-center cursor-pointer group overflow-hidden"
-    style={{ backgroundImage: `url('${INDIRANAGAR_MAP_URL}')` }}
-  >
-                <div className="absolute inset-0 bg-black/10 group-hover:bg-black/20 transition-colors" />
-                <div className="relative px-2.5 py-1 bg-white/95 backdrop-blur rounded-full shadow-sm text-[#131b2e] text-[11px] font-bold flex items-center gap-1 group-hover:scale-105 transition-transform">
-                  <span className="material-symbols-outlined text-[#00685f] text-[14px]">
-                    my_location
-                  </span>
-                  <span>6 Spots Around You</span>
-                </div>
-              </div>
-            </div>
           </aside>
 
           {
@@ -475,8 +413,8 @@ export const DiscoverScreen = ({
                 <div>
                   <p className="font-headline font-bold text-sm text-[#370e00]">
                     {priorityItems.length > 0
-                      ? `${priorityItems.length} Urgent Listing${priorityItems.length > 1 ? "s" : ""} Expiring Soon in ${currentNeighborhood.split(",")[0]}`
-                      : `Surplus Food Marketplace in ${currentNeighborhood.split(",")[0]}`}
+                      ? `${priorityItems.length} Urgent Listing${priorityItems.length > 1 ? "s" : ""} Expiring Soon`
+                      : "Surplus Food Marketplace"}
                   </p>
                   <p className="text-xs text-[#7f2b00]">
                     Fresh kitchen batches ready for pickup. Reserving prevents safe surplus food from going to waste.
@@ -767,45 +705,5 @@ export const DiscoverScreen = ({
         </section>
       </div>
 
-      {
-    /* Map modal preview */
-  }
-      {showMapModal && <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative">
-            <div className="flex items-center justify-between pb-4 border-b border-[#eaedff]">
-              <div>
-                <h3 className="font-headline font-bold text-lg text-[#131b2e]">
-                  {currentNeighborhood} Live Map
-                </h3>
-                <p className="text-xs text-[#6d7a77]">6 surplus pickup stations currently open</p>
-              </div>
-              <button
-    onClick={() => setShowMapModal(false)}
-    className="p-1 rounded-full text-[#6d7a77] hover:bg-[#f2f3ff]"
-  >
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-            <div className="mt-4 h-80 rounded-2xl overflow-hidden relative">
-              <img
-    src={INDIRANAGAR_MAP_URL}
-    alt="Indiranagar Map"
-    className="w-full h-full object-cover"
-  />
-              <div className="absolute top-4 left-4 bg-white/95 px-3 py-1.5 rounded-xl shadow-md text-xs font-bold text-[#00685f] flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#00685f] animate-ping" />
-                <span>Active drops on 100ft Road &amp; 12th Main</span>
-              </div>
-            </div>
-            <div className="mt-4 flex justify-end">
-              <button
-    onClick={() => setShowMapModal(false)}
-    className="px-5 py-2 bg-[#00685f] text-white text-xs font-bold rounded-full hover:bg-[#008378]"
-  >
-                Close Map
-              </button>
-            </div>
-          </div>
-        </div>}
     </div>;
 };

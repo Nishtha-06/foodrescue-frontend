@@ -7,11 +7,8 @@ export const Header = ({
   activeReservationCount = 0,
   onOpenHowItWorks,
   onOpenImpact,
-  currentNeighborhood,
-  onSelectNeighborhood,
 }) => {
   const navigate = useNavigate();
-  const [showLocationDropdown, setShowLocationDropdown] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
 
@@ -23,14 +20,6 @@ export const Header = ({
     user = null;
   }
 
-  const neighborhoods = [
-    "Indiranagar, Bengaluru",
-    "Koramangala, Bengaluru",
-    "HSR Layout, Bengaluru",
-    "Defence Colony, Bengaluru",
-    "HAL 2nd Stage, Bengaluru",
-  ];
-
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -40,7 +29,7 @@ export const Header = ({
   return (
     <header className="fixed top-0 w-full z-50 bg-[#faf8ff]/85 backdrop-blur-xl border-b border-[#eaedff] shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
       <div className="h-20 max-w-7xl mx-auto px-4 md:px-8 flex items-center justify-between gap-4">
-        {/* Logo & Neighborhood */}
+        {/* Logo */}
         <div className="flex items-center gap-4">
           <Link
             to="/"
@@ -57,51 +46,6 @@ export const Header = ({
             </span>
           </Link>
 
-          {/* Neighborhood dropdown */}
-          <div className="relative hidden xl:block">
-            <button
-              onClick={() => setShowLocationDropdown(!showLocationDropdown)}
-              type="button"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f2f3ff] text-[#3d4947] hover:bg-[#eaedff] hover:text-[#131b2e] transition-colors cursor-pointer text-xs font-semibold"
-            >
-              <span className="material-symbols-outlined text-[#00685f] text-[18px]">
-                location_on
-              </span>
-              <span>{currentNeighborhood}</span>
-              <span className="material-symbols-outlined text-[16px]">
-                {showLocationDropdown ? "expand_less" : "expand_more"}
-              </span>
-            </button>
-
-            {showLocationDropdown && (
-              <div className="absolute top-full left-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-[#dae2fd] py-2 z-50">
-                <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#6d7a77]">
-                  Select Zone
-                </div>
-                {neighborhoods.map((loc) => (
-                  <button
-                    key={loc}
-                    onClick={() => {
-                      onSelectNeighborhood(loc);
-                      setShowLocationDropdown(false);
-                    }}
-                    className={`w-full text-left px-4 py-2 text-xs flex items-center justify-between hover:bg-[#f2f3ff] transition-colors ${
-                      loc === currentNeighborhood
-                        ? "text-[#00685f] font-bold bg-[#f4fffc]"
-                        : "text-[#131b2e]"
-                    }`}
-                  >
-                    <span>{loc}</span>
-                    {loc === currentNeighborhood && (
-                      <span className="material-symbols-outlined text-[16px] text-[#00685f]">
-                        check
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
 
         {/* Desktop Navigation */}
@@ -239,13 +183,6 @@ export const Header = ({
       {/* Mobile Drawer */}
       {showMobileMenu && (
         <div className="md:hidden bg-white border-b border-[#eaedff] px-6 py-4 flex flex-col gap-2 shadow-lg">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-            <span className="text-xs font-bold text-[#6d7a77]">Location:</span>
-            <span className="text-xs font-semibold text-[#00685f]">
-              {currentNeighborhood}
-            </span>
-          </div>
-
           <button
             onClick={() => {
               onNavigate("discover");

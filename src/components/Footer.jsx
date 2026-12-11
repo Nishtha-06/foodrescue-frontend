@@ -18,7 +18,6 @@ export const Footer = ({ onNavigateToDiscover, onNavigateToProvider, onOpenHowIt
               <li><button onClick={onNavigateToDiscover} className="hover:text-[#00685f] transition-colors cursor-pointer text-left">Surplus Bakeries</button></li>
               <li><button onClick={onNavigateToDiscover} className="hover:text-[#00685f] transition-colors cursor-pointer text-left">Produce Crates</button></li>
               <li><button onClick={onNavigateToDiscover} className="hover:text-[#00685f] transition-colors cursor-pointer text-left">Daily Prepared Meals</button></li>
-              <li><button onClick={onNavigateToDiscover} className="hover:text-[#00685f] transition-colors cursor-pointer text-left">Pickup Map</button></li>
             </ul>
           </div>
           <div>
@@ -33,7 +32,7 @@ export const Footer = ({ onNavigateToDiscover, onNavigateToProvider, onOpenHowIt
           <div>
             <h4 className="font-headline text-sm font-bold text-[#131b2e] mb-3">Community</h4>
             <p className="text-xs text-[#3d4947] mb-3 leading-relaxed">
-              Over 14,200 meals saved across Indiranagar &amp; Koramangala this month.
+              Over 14,200 meals saved by the FoodRescue community.
             </p>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#dae2fd] text-[#131b2e] text-[11px] font-bold tracking-wide">
               <span className="material-symbols-outlined text-[#00685f] text-[14px]">verified</span>

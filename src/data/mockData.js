@@ -3,7 +3,7 @@ export const SURPLUS_ITEMS = [
     id: "crust-sourdough",
     providerId: "crust-crumb",
     providerName: "Crust & Crumb Bakery",
-    providerAddress: "42, 100ft Road, HAL 2nd Stage, Indiranagar, Bengaluru, 560038",
+    providerAddress: "Pickup at listed provider location",
     providerRating: 4.9,
     providerReviewsCount: 340,
     providerVerified: true,
@@ -52,7 +52,7 @@ export const SURPLUS_ITEMS = [
     id: "greenleaf-thali",
     providerId: "greenleaf-cafeteria",
     providerName: "GreenLeaf Cafeteria",
-    providerAddress: "14, 12th Main Road, Indiranagar, Bengaluru, 560008",
+    providerAddress: "Pickup at listed provider location",
     providerRating: 4.8,
     providerReviewsCount: 512,
     providerVerified: true,
@@ -89,7 +89,7 @@ export const SURPLUS_ITEMS = [
     id: "bella-pizza",
     providerId: "bella-napoli",
     providerName: "Bella Napoli Trattoria",
-    providerAddress: "788, 100ft Road, Defence Colony, Indiranagar, Bengaluru, 560038",
+    providerAddress: "Pickup at listed provider location",
     providerRating: 4.9,
     providerReviewsCount: 290,
     providerVerified: true,
@@ -125,7 +125,7 @@ export const SURPLUS_ITEMS = [
     id: "royal-spice-kathi",
     providerId: "royal-spice",
     providerName: "Royal Spice Kitchen",
-    providerAddress: "92, 100ft Road, Indiranagar, Bengaluru, 560038",
+    providerAddress: "Pickup at listed provider location",
     providerRating: 4.7,
     providerReviewsCount: 184,
     providerVerified: true,
@@ -160,7 +160,7 @@ export const SURPLUS_ITEMS = [
     id: "nature-mart-fruits",
     providerId: "nature-mart",
     providerName: "Nature Mart Organic",
-    providerAddress: "614, 12th Main Rd, HAL 2nd Stage, Indiranagar, Bengaluru, 560038",
+    providerAddress: "Pickup at listed provider location",
     providerRating: 4.8,
     providerReviewsCount: 195,
     providerVerified: true,
@@ -195,7 +195,7 @@ export const SURPLUS_ITEMS = [
     id: "the-bakehouse-bagels",
     providerId: "bakehouse",
     providerName: "The Bakehouse",
-    providerAddress: "310, 5th Cross, 6th Block, Koramangala, Bengaluru, 560095",
+    providerAddress: "Pickup at listed provider location",
     providerRating: 4.9,
     providerReviewsCount: 420,
     providerVerified: true,
@@ -236,7 +236,7 @@ export const INITIAL_RESERVATION = {
   itemTitle: "Artisan Sourdough & Croissant Mystery Pack",
   itemImage: "https://lh3.googleusercontent.com/aida-public/AB6AXuAqL9sMcYDxjGRZXYS4T-j-2KkTGVdyrOhyh7bQmn1V-UNBQ3euwEZ2_I7Gt_z1FwP1ptoUtX9XKknSZmf1t35NrN_wdUnnDOj_49muIxqMVjHoFEcJEI-0hWIIsF78BHbkcB1XdGV9gbLaL2D4-RRpE7WiMp65IqIpR3ECZqXLz5KkJHLSnDiP0-K8jQHuBZJar6Nvlsr42zrieIy8kSFDPeKdMi1kYRe42BEVfMz1ahG-WBVjcY91",
   providerName: "Crust & Crumb Bakery",
-  providerAddress: "42, 100ft Road, HAL 2nd Stage, Indiranagar, Bengaluru, 560038",
+  providerAddress: "Pickup at listed provider location",
   providerPhone: "+91 98450 12345",
   quantity: 2,
   unitPrice: 60,
@@ -321,5 +321,3 @@ export const INITIAL_INCOMING_PICKUPS = [
 ];
 export const BRAND_LOGO_URL = "/images/foodrescue-logo.svg";
 export const USER_AVATAR_URL = "https://lh3.googleusercontent.com/aida/AEtjO1VygXGjEcKkC2zTF5fGZ_Ui8h7p89fXTeAXB9dLEGQtSwtrgU3jiz5tI9EMEvSqNJd9wvYf4RP3BIIuev4Vgsfg8L1FSHgm_7a-l5RGyk_F_bUBhp95n6eadohw01TFjD3aH4JVvAjnfLk0wIF5KjFeZbGBGFW6fl0iFQk6Gua2KSN_EC-vY9yk1FqBKLWa6QPaLRsSRO2wxu_p-qeXQvc9AJwu0ulhTYrsXGFdWtRSa3pEK_6E5o6_olo";
-export const INDIRANAGAR_MAP_URL = "https://lh3.googleusercontent.com/aida-public/AB6AXuAI8-sjcZ652yFPozH9XcZSCA1h8O-m1TQL6gQ1_j-Z2Edi7MngDz7-c4ZgMtSdPga1yBj-uw8wZQ1Q4LfiVusUtJdpLhN9_n91tp5togJoluIz-0LmOa9v4r-2LD6jJoUjqdO2AlWHa2g36DONSUnEkd1jY1cgUugrWaebMwduLhHPuy-SKVN3TNmgjpc68EukP3VBkuXLsEkjuJ-xH59ga0YRjR2ax1WUF8CCCuGwZH_2DalCEtRY";
-export const CRUST_MAP_URL = "https://lh3.googleusercontent.com/aida-public/AB6AXuBh-iXxRrrSnkOdlTUapu3MkHxSvwSZIuAX2VDHYsLFxdgbDtC1ZpM7IQsRNPA2uGAgKWTACwDo7nnnM8J3EhlNdM7MY3-kwHRtQT1Ib3984s5h1OLPupemx3OpZYmwjp2ioVBWr5iSDbkUbX_gELkJZmV8q-ZJuSmWDjMBV2Smlk-gVjpB8BQc02mA4r2Jy8X5EgsUOv8-f7caa1xl3n9-adZsIeuEssm0DbyQplqBBO5-QKxfMyg2";

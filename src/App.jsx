@@ -34,9 +34,6 @@ function FoodRescueApp() {
   const [currentReservation, setCurrentReservation] =
     useState(INITIAL_RESERVATION);
 
-  const [neighborhood, setNeighborhood] =
-    useState("Indiranagar, Bengaluru");
-
   const [infoModalType, setInfoModalType] = useState(null);
 
   const listingId = location.pathname.startsWith("/food/")
@@ -190,10 +187,6 @@ function FoodRescueApp() {
           setInfoModalType("how-it-works")
         }
         onOpenImpact={() => setInfoModalType("impact")}
-        currentNeighborhood={neighborhood}
-        onSelectNeighborhood={(loc) =>
-          setNeighborhood(loc)
-        }
       />
 
       <main className="flex-1 pt-20 w-full min-h-[calc(100vh-80px)]">
@@ -203,7 +196,6 @@ function FoodRescueApp() {
             element={
               <DiscoverScreen
                 onSelectItem={handleSelectItem}
-                currentNeighborhood={neighborhood}
                 onQuickGrabAll={handleQuickGrabAll}
               />
             }

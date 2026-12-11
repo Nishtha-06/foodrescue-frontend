@@ -19,7 +19,7 @@ export const InfoModal = ({ isOpen, onClose, title, type }) => {
           <div className="mt-6 space-y-6 text-[#3d4947]">
             <p className="text-sm leading-relaxed">
               FoodRescue connects neighborhood bakeries, cafes, and grocers to rescue quality surplus
-              food right before kitchen close. Here is how our zero-waste neighborhood model works:
+              food right before kitchen close. Here is how our food rescue model works:
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="p-4 rounded-2xl bg-[#f2f3ff] border border-[#eaedff] space-y-2">
@@ -34,8 +34,8 @@ export const InfoModal = ({ isOpen, onClose, title, type }) => {
               </div>
               <div className="p-4 rounded-2xl bg-[#f2f3ff] border border-[#eaedff] space-y-2">
                 <div className="w-8 h-8 rounded-full bg-[#89f5e7] text-[#00201d] font-bold flex items-center justify-center text-xs">3</div>
-                <h4 className="font-headline font-bold text-sm text-[#131b2e]">Walk to Provider</h4>
-                <p className="text-xs leading-relaxed">All listings are within walking or biking distance in Indiranagar. Bring your own reusable bag.</p>
+                <h4 className="font-headline font-bold text-sm text-[#131b2e]">Collect from Provider</h4>
+                <p className="text-xs leading-relaxed">Visit the pickup location shown on the listing and bring a reusable bag.</p>
               </div>
               <div className="p-4 rounded-2xl bg-[#f2f3ff] border border-[#eaedff] space-y-2">
                 <div className="w-8 h-8 rounded-full bg-[#00685f] text-white font-bold flex items-center justify-center text-xs">4</div>
@@ -62,23 +62,6 @@ export const InfoModal = ({ isOpen, onClose, title, type }) => {
               <div className="p-4 rounded-2xl bg-[#f2f3ff] border border-[#eaedff]">
                 <div className="font-headline font-extrabold text-2xl text-[#00685f]">₹8.4 Lakh</div>
                 <div className="text-[11px] text-[#6d7a77] font-semibold mt-1">Saved by Residents</div>
-              </div>
-            </div>
-            <div className="space-y-3">
-              <h4 className="font-headline font-bold text-sm text-[#131b2e]">Active Bengaluru Neighborhoods</h4>
-              <div className="space-y-2 text-xs">
-                <div className="flex items-center justify-between p-3 rounded-xl bg-[#eaedff]">
-                  <span className="font-bold text-[#131b2e]">Indiranagar (100ft Rd &amp; 12th Main)</span>
-                  <span className="text-[#00685f] font-bold">6,840 meals</span>
-                </div>
-                <div className="flex items-center justify-between p-3 rounded-xl bg-[#eaedff]">
-                  <span className="font-bold text-[#131b2e]">Koramangala (4th &amp; 5th Block)</span>
-                  <span className="text-[#00685f] font-bold">4,120 meals</span>
-                </div>
-                <div className="flex items-center justify-between p-3 rounded-xl bg-[#eaedff]">
-                  <span className="font-bold text-[#131b2e]">HSR Layout (Sector 1 &amp; 2)</span>
-                  <span className="text-[#00685f] font-bold">3,240 meals</span>
-                </div>
               </div>
             </div>
           </div>

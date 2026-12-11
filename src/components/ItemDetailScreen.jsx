@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CRUST_MAP_URL, SURPLUS_ITEMS } from "../data/mockData";
+import { SURPLUS_ITEMS } from "../data/mockData";
 
 export const ItemDetailScreen = ({ item: listing, onBackToDiscover, onReserveSuccess }) => {
   const navigate = useNavigate();
@@ -288,7 +288,7 @@ export const ItemDetailScreen = ({ item: listing, onBackToDiscover, onReserveSuc
 
               {/* Location & Directions */}
               <div className="relative rounded-2xl overflow-hidden shadow-inner border border-[#dae2fd]">
-                <div className="w-full h-44 bg-cover bg-center" style={{ backgroundImage: `url('${CRUST_MAP_URL}')` }}>
+                <div className="w-full h-44 bg-[#e5f6f2]">
                   <div className="absolute inset-0 bg-black/10" />
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <div className="flex flex-col items-center">

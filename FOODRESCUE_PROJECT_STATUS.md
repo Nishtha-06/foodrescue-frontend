@@ -40,7 +40,7 @@ This document represents a comprehensive inspection and analysis of the **FoodRe
 
 # 2. Executive Inspection Summary
 
-The current project is a **React 19 + TypeScript + Vite + Tailwind CSS v4** single-page web application (SPA). It acts as a high-fidelity visual and interactive prototype for a **Neighborhood Food Surplus Marketplace** (specifically localized in Indiranagar, Koramangala, and HSR Layout, Bengaluru).
+The current project is a React-based FoodRescue marketplace. Discovery is location-independent; pickup locations are provided by individual listings.
 
 Key observations:
 1. **No URL Routing Library**: The app does **not** use React Router. Routing between screens (Discover, Item Detail, My Reservations, Provider Hub) is handled entirely via React local state (`currentScreen`).
@@ -193,12 +193,12 @@ src/App.tsx
 
 | Screen Name | Component File | State Key | Status | Primary Purpose |
 | :--- | :--- | :--- | :--- | :--- |
-| **Discover Food** | `src/components/DiscoverScreen.tsx` | `'discover'` | ✅ Implemented | Browse surplus listings, search, filter by radius/category/diet, view map modal |
+| **Discover Food** | `src/components/DiscoverScreen.tsx` | `'discover'` | ✅ Implemented | Browse surplus listings, search, filter by category/diet |
 | **Item Detail** | `src/components/ItemDetailScreen.tsx` | `'item-detail'` | ✅ Implemented | View surplus breakdown, image gallery, provider card, select quantity, reserve |
 | **My Reservations** | `src/components/ReservationsScreen.tsx` | `'my-reservations'` | ✅ Implemented | Reservations, pickup code, directions, cancellation |
 | **Provider Hub** | `src/components/ProviderHubScreen.tsx` | `'provider-hub'` | ✅ Implemented | Merchant dashboard, listing management, manual pickup-code verification |
-| **How It Works** | `src/components/InfoModals.tsx` | `infoModalType: 'how-it-works'` | ✅ Implemented | 4-step neighborhood pickup protocol modal dialog |
-| **Impact Tracker** | `src/components/InfoModals.tsx` | `infoModalType: 'impact'` | ✅ Implemented | CO₂e averted metrics and Bengaluru zone breakdown modal |
+| **How It Works** | `src/components/InfoModals.tsx` | `infoModalType: 'how-it-works'` | ✅ Implemented | 4-step pickup protocol modal dialog |
+| **Impact Tracker** | `src/components/InfoModals.tsx` | `infoModalType: 'impact'` | ✅ Implemented | CO₂e averted metrics |
 
 ---
 
@@ -213,7 +213,6 @@ src/App.tsx
   1. **Header & Hero Banner**: Title, subtitle, "Live Neighborhood Inventory" ping badge, and real-time CO₂e counter widget (186.4 kg prevented).
   2. **Search & Control Toolbar**:
      - Search input with live text filtering across title, description, and bakery name.
-     - Proximity radius dropdown (`Within 1 km`, `Within 3 km`, `Within 5 km`, `All Indiranagar`).
      - Dietary pill quick filters (`All`, `Vegetarian`, `Vegan`, `Eggless`).
   3. **Sticky Left Filter Sidebar**:
      - Reset filter button.
@@ -221,12 +220,10 @@ src/App.tsx
      - Max Rescue Price Range Slider (₹20 to ₹250) with quick pills (`Free`, `< ₹50`, `< ₹100`).
      - Pickup Window Radio Buttons (`< 30 mins`, `30–60 mins`, `Later Tonight`).
      - Dietary Checkboxes (`Pure Veg`, `Contains Egg`, `Halal Certified`).
-     - Indiranagar Map Snapshot Preview Card (triggers Map Modal).
   4. **Urgent Expiry Callout Banner**: Orange callout detailing 4 expiring listings with "Quick Grab All" CTA.
   5. **High Rescue Priority Section**: 3 critical items (`Artisan Sourdough`, `Deluxe Veg Thali`, `Woodfired Margherita`) with urgent countdown badges.
   6. **Available This Evening Section**: 3 standard evening items (`Paneer Kathi Roll`, `Fresh Fruit Bowl`, `Assorted Bagels`).
   7. **Neighborhood Protocol Section**: 4-step visual explanation of food rescue pickup.
-  8. **Interactive Map Modal**: Modal showing Indiranagar map overlay with active drop markers.
 * **Current Limitations**: Search and filter options operate purely in memory on `SURPLUS_ITEMS` array.
 
 ## 2. Item Detail Screen (`ItemDetailScreen.tsx`)
@@ -393,7 +390,6 @@ Route and role:
 
 ### Header Navigation
 * **Logo Click**: Sets `currentScreen` to `'discover'`, scrolls to top (`✅ Working`).
-* **Neighborhood Dropdown**: Toggles dropdown to switch active neighborhood between Indiranagar, Koramangala, HSR Layout, etc. (`✅ Working`).
 * **Discover Tab**: Sets `currentScreen` to `'discover'` (`✅ Working`).
 * **How It Works Tab**: Opens `InfoModal` with `type="how-it-works"` (`✅ Working`).
 * **My Reservations Tab**: Sets `currentScreen` to `'my-reservations'` (`✅ Working`).
@@ -581,7 +577,7 @@ No local image files exist in `src/assets/` or `public/`. All images and map til
 
 1. **Brand Logo**: `BRAND_LOGO_URL` (`lh3.googleusercontent.com/aida/...`) used in Header & Provider Hub.
 2. **User Avatar**: `USER_AVATAR_URL` (`lh3.googleusercontent.com/aida/...`) used for Priya K. & Chef Rohan.
-3. **Map Imagery**: `INDIRANAGAR_MAP_URL` and `CRUST_MAP_URL` used for location previews.
+3. **Pickup Directions**: Directions open using the pickup address supplied by the listing.
 4. **Food Listing Images**: 6 high-resolution food photos and gallery thumbnails in `SURPLUS_ITEMS`.
 
 ---
