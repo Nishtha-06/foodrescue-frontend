@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { BRAND_LOGO_URL } from "../data/mockData";
 
 export const Header = ({
   currentScreen,
@@ -43,19 +42,20 @@ export const Header = ({
       <div className="h-20 max-w-7xl mx-auto px-4 md:px-8 flex items-center justify-between gap-4">
         {/* Logo & Neighborhood */}
         <div className="flex items-center gap-4">
-          <button
-            onClick={() => onNavigate("discover")}
-            className="flex items-center gap-2 text-left focus:outline-none cursor-pointer group"
+          <Link
+            to="/"
+            className="flex items-center gap-2.5 text-left focus:outline-none cursor-pointer group select-none"
+            aria-label="FoodRescue Home"
           >
             <img
+              src="/images/foodrescue-logo.svg"
               alt="FoodRescue Logo"
-              className="h-8 w-auto object-contain transition-transform group-hover:scale-105"
-              src={BRAND_LOGO_URL}
+              className="h-8 w-8 sm:h-9 sm:w-9 object-contain shrink-0 transition-transform duration-200 group-hover:scale-105"
             />
             <span className="font-headline font-bold text-xl md:text-2xl text-[#131b2e] tracking-tight">
               FoodRescue
             </span>
-          </button>
+          </Link>
 
           {/* Neighborhood dropdown */}
           <div className="relative hidden xl:block">

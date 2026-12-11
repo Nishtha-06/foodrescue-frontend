@@ -507,7 +507,7 @@ export const ItemDetailScreen = ({ item: listing, onBackToDiscover, onReserveSuc
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="material-symbols-outlined text-[#fd651e] text-[18px] shrink-0 mt-0.5">
-                    qr_code_scanner
+                    key
                   </span>
                   <p className="text-[#3d4947] leading-snug">
                     An instant pickup code is generated for your reservation and saved to your account.

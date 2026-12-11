@@ -46,7 +46,7 @@ Key observations:
 1. **No URL Routing Library**: The app does **not** use React Router. Routing between screens (Discover, Item Detail, My Reservations, Provider Hub) is handled entirely via React local state (`currentScreen`).
 2. **Pure Frontend Prototype**: There is currently no live backend API or database connection. All surplus items, provider batches, incoming pickup queues, user avatars, and map URLs are loaded from static arrays in `src/data/mockData.ts`.
 3. **No Auth Logic**: There are no login or signup forms. The user profile is fixed to `"Priya K."` on the consumer side and `"Chef Rohan"` (`Crust & Crumb Bakery`) on the provider side.
-4. **Interactive In-Memory Logic**: Reserving an item creates a temporary `Reservation` object in memory, updates the active screen to `my-reservations`, and generates a pseudo-random claim code (`FR-xxxx`). Verifying a QR code in the Provider Hub updates local array state in memory.
+4. **Interactive Reservation Logic**: The application reserves food through the reservation API, displays the generated pickup code to the customer, and lets the listing's provider verify collection by entering that code.
 
 ---
 
@@ -75,8 +75,8 @@ FoodRescue/
     │   ├── Header.tsx             # Top navigation bar, neighborhood picker & notification drawer
     │   ├── InfoModals.tsx         # Modal popups for "How It Works" & "Neighborhood Impact"
     │   ├── ItemDetailScreen.tsx   # Detailed food listing page with quantity selector & reserve CTA
-    │   ├── ProviderHubScreen.tsx  # Merchant dashboard, batch creator & QR verification queue
-    │   └── ReservationsScreen.tsx # User active reservation pass, countdown timer & QR display
+    │   ├── ProviderHubScreen.tsx  # Merchant dashboard, batch creator & pickup-code verification
+    │   └── ReservationsScreen.tsx # Customer reservations, pickup code and reservation status
     │
     ├── data/                  # Static mock datasets
     │   └── mockData.ts            # Surplus items, initial reservation, batches, pickups, images
@@ -101,8 +101,8 @@ FoodRescue/
   - `Footer.tsx` — Application footer with brand summary, navigation links, partner links, community impact stat, and copyright.
   - `DiscoverScreen.tsx` — Food discovery screen featuring live search, radius selector, dietary pill filters, category checkboxes, price slider, priority section, standard section, map preview modal, and pickup protocol steps.
   - `ItemDetailScreen.tsx` — Surplus item detail screen containing image gallery, transparency notes, included item list, provider card, distance map preview, quantity selector, and instant reservation CTA.
-  - `ReservationsScreen.tsx` — User reservation pass screen displaying active pass status, single-use SVG QR code, backup claim code, Google Maps direction link, countdown timer, item price breakdown, safety guarantee, and cancel modal.
-  - `ProviderHubScreen.tsx` — Merchant portal layout containing left sidebar navigation, metric bento cards, active surplus batches table, incoming pickup queue, manual code verifier, AI surplus forecast widget, QR scanner modal, and new batch creator modal.
+  - `ReservationsScreen.tsx` — Customer reservation screen displaying status, pickup code, Google Maps direction link, item price breakdown, safety guarantee, and cancellation controls.
+  - `ProviderHubScreen.tsx` — Merchant portal containing navigation, surplus listings, incoming pickup queue, manual code verification, forecast widget, and listing creation.
   - `InfoModals.tsx` — Global modal overlay supporting both "How FoodRescue Pickup Works" (4-step protocol) and "Neighborhood Impact Tracker" (saved meal stats and zone breakdowns).
 
 #### `src/data/`
@@ -184,7 +184,7 @@ src/App.tsx
 * **Screen Types**:
   1. `'discover'`: Main consumer surplus marketplace grid.
   2. `'item-detail'`: Deep dive view for a single selected `SurplusItem`.
-  3. `'my-reservations'`: Customer active digital pickup pass and QR token.
+  3. `'my-reservations'`: Customer reservations and pickup codes.
   4. `'provider-hub'`: Merchant portal and kitchen operations view.
 
 ---
@@ -195,8 +195,8 @@ src/App.tsx
 | :--- | :--- | :--- | :--- | :--- |
 | **Discover Food** | `src/components/DiscoverScreen.tsx` | `'discover'` | ✅ Implemented | Browse surplus listings, search, filter by radius/category/diet, view map modal |
 | **Item Detail** | `src/components/ItemDetailScreen.tsx` | `'item-detail'` | ✅ Implemented | View surplus breakdown, image gallery, provider card, select quantity, reserve |
-| **My Reservations** | `src/components/ReservationsScreen.tsx` | `'my-reservations'` | ✅ Implemented | Active QR pass, pickup code, 24-min timer countdown, directions link, cancel modal |
-| **Provider Hub** | `src/components/ProviderHubScreen.tsx` | `'provider-hub'` | ✅ Implemented | Merchant dashboard, list batches, verify customer QR codes, view live queue |
+| **My Reservations** | `src/components/ReservationsScreen.tsx` | `'my-reservations'` | ✅ Implemented | Reservations, pickup code, directions, cancellation |
+| **Provider Hub** | `src/components/ProviderHubScreen.tsx` | `'provider-hub'` | ✅ Implemented | Merchant dashboard, listing management, manual pickup-code verification |
 | **How It Works** | `src/components/InfoModals.tsx` | `infoModalType: 'how-it-works'` | ✅ Implemented | 4-step neighborhood pickup protocol modal dialog |
 | **Impact Tracker** | `src/components/InfoModals.tsx` | `infoModalType: 'impact'` | ✅ Implemented | CO₂e averted metrics and Bengaluru zone breakdown modal |
 
@@ -258,14 +258,13 @@ src/App.tsx
 ## 3. My Reservations Screen (`ReservationsScreen.tsx`)
 * **File**: `src/components/ReservationsScreen.tsx`
 * **State Key**: `'my-reservations'`
-* **Status**: ✅ Implemented (UI with interactive pass and timer)
-* **Purpose**: Customer digital pickup pass displaying claim token and countdown.
+* **Status**: ✅ Implemented (reservation details and pickup code)
+* **Purpose**: Customer reservation screen displaying pickup details and the manual pickup code.
 * **Sections**:
-  1. **Confirmation Banner**: Green checkmark header confirming active reservation state and pass ID.
-  2. **Left Column (Digital Pickup Pass)**:
+  1. **Confirmation Banner**: Green checkmark header confirming the reservation and reservation ID.
+  2. **Left Column (Reservation Details)**:
      - Ticket cutout container with active status badge.
-     - SVG QR Code representation with center logo check mark.
-     - Manual Backup Code box (e.g. `FR-4821`) with "Copy Code" clipboard button.
+     - Pickup code box (e.g. `FR-ABC123`) with copy-code control.
      - Google Maps navigation button ("Open in Google Maps").
      - Call Bakery (`tel:`) and Add to Wallet buttons.
      - Provider store contact info.
@@ -279,7 +278,7 @@ src/App.tsx
      - Quality & Safety Guarantee card.
      - Environmental impact card (`1.8 kg CO₂e Prevented`).
      - Cancel Reservation trigger & Confirmation modal.
-* **Current Limitations**: Timer runs locally via `setInterval`. QR code is static SVG. Cancellation updates local state to `'cancelled'`.
+* **Current Limitations**: Reservation and pickup verification requests require the backend API.
 
 ## 4. Provider Hub Screen (`ProviderHubScreen.tsx`)
 * **File**: `src/components/ProviderHubScreen.tsx`
@@ -289,7 +288,7 @@ src/App.tsx
 * **Sections**:
   1. **Fixed Left Navigation Sidebar**: Brand header, navigation tabs (Dashboard, Listings, Reservations, Analytics, Settings), "Switch to User View" toggle button, and Kitchen Online status indicator.
   2. **Top Sticky Bar**: Verified partner badge ("Crust & Crumb Bakery"), notification bell, chef avatar ("Chef Rohan").
-  3. **Header Actions**: "Scan Customer QR" button and "Create Surplus Listing (AI Auto)" button.
+  3. **Header Actions**: "Manual Pickup Verification" and "Create Surplus Listing" buttons.
   4. **4 Bento Metric Cards**:
      - Total surplus listed today (45 packs across 3 batches).
      - Revenue recovered directly (38 rescued, ₹2,280 saved).
@@ -302,9 +301,8 @@ src/App.tsx
      - Customer queue list (`Nishtha S. #FR-4821`, `Rahul M. #FR-4799`).
      - "Verify Pickup" and "Mark Ready" status toggles.
   8. **Smart Surplus Forecast Card**: AI prediction summary for peak surplus hours (8 PM Wednesdays) with sparkline bar chart and "Schedule 8 PM Batch" button.
-  9. **Scan Customer QR Modal**: Viewfinder simulator with test buttons to trigger instant verification for `FR-4821` and `FR-4799`.
-  10. **Create Surplus Batch Modal**: Form with inputs for Title, Original Price, Rescue Price, Quantity, and AI price suggestion banner.
-* **Current Limitations**: Creating a batch or verifying a code updates local React state (`batches`, `pickups`) in `ProviderHubScreen`. Refreshing resets to `mockData.ts`.
+  9. **Create Surplus Batch Modal**: Form with inputs for Title, Original Price, Rescue Price, Quantity, and AI price suggestion banner.
+* **Current Limitations**: Listing and reservation functionality depends on backend availability.
 
 ---
 
@@ -332,8 +330,7 @@ src/App.tsx
 | **Filter Functionality** | ✅ Exists | `src/components/DiscoverScreen.tsx` | Price slider, category checkboxes, dietary pills |
 | **Food Details Page** | ✅ Exists | `src/components/ItemDetailScreen.tsx` | Full UI with photo gallery, transparency note, map |
 | **Reservation Flow** | 🟡 Partial | `src/components/ItemDetailScreen.tsx` | Client-side state transition (No DB write) |
-| **Reservation Pass** | ✅ Exists | `src/components/ReservationsScreen.tsx` | Interactive pass with SVG QR code & timer |
-| **QR Pickup Display** | ✅ Exists | `src/components/ReservationsScreen.tsx` | SVG QR visual + manual claim code |
+| **Reservation Details** | ✅ Exists | `src/components/CustomerReservationsScreen.jsx` | Customer reservation status and pickup code |
 | **My Reservations** | 🟡 Partial | `src/components/ReservationsScreen.tsx` | Displays current active reservation |
 | **Reservation History** | ❌ Missing | None | No historical list of past completed reservations |
 | **Impact Dashboard** | 🟡 Partial | `src/components/InfoModals.tsx` | Impact modal with overall community metrics |
@@ -352,7 +349,6 @@ src/App.tsx
 | **My Listings / Batches**| ✅ Exists | `src/components/ProviderHubScreen.tsx` | List of active and past surplus drops |
 | **Listing Details** | 🟡 Partial | `src/components/ProviderHubScreen.tsx` | Inline row details |
 | **Pickup Verification** | 🟡 Partial | `src/components/ProviderHubScreen.tsx` | Manual code search & instant status update |
-| **QR Scanner** | 🟡 Partial | `src/components/ProviderHubScreen.tsx` | Visual viewfinder modal with test trigger buttons |
 | **Analytics Dashboard** | 🟡 Partial | `src/components/ProviderHubScreen.tsx` | Bento metrics & sparkline forecast bar chart |
 | **AI Listing Assistant** | 🔵 UI Only | `src/components/ProviderHubScreen.tsx` | "AI Auto" badge & AI suggestion text (no API call) |
 | **Store Settings** | 🔵 UI Only | `src/components/ProviderHubScreen.tsx` | Navigation tab exists, switches active tab |
@@ -363,42 +359,33 @@ src/App.tsx
 
 | Feature / Screen | Exists? | Location | Current Implementation |
 | :--- | :--- | :--- | :--- |
-| **Admin Dashboard** | ❌ Missing | None | Not implemented |
-| **User Management** | ❌ Missing | None | Not implemented |
-| **Provider Approval** | ❌ Missing | None | Not implemented |
-| **Listing Moderation**| ❌ Missing | None | Not implemented |
-| **System Reports** | ❌ Missing | None | Not implemented |
-| **Admin Navigation** | ❌ Missing | None | Not implemented |
+| **Admin Dashboard** | ✅ Implemented | `src/components/admin/AdminDashboard.jsx` | Live account, listing, reservation, and collection metrics |
+| **Customer Management** | ✅ Implemented | `src/components/admin/AdminAccounts.jsx` | Search, view details, block, and reactivate |
+| **Provider Management** | ✅ Implemented | `src/components/admin/AdminAccounts.jsx` | Provider profiles, listing/reservation counts, and account controls |
+| **Listing Moderation** | ✅ Implemented | `src/components/admin/AdminListings.jsx` | Search, filter, inspect, reversibly deactivate/reactivate |
+| **Reservation Management** | ✅ Implemented | `src/components/admin/AdminReservations.jsx` | Filter and inspect records without exposing pickup codes |
+| **Analytics** | ✅ Implemented | `src/components/admin/AdminAnalytics.jsx` | Monthly, category, provider, and collection aggregates |
+| **Admin Profile & Security** | ✅ Implemented | `src/components/admin/AdminProfile.jsx` | Profile editing and current-password-verified password change |
+| **Admin Navigation** | ✅ Implemented | `src/components/admin/AdminHubScreen.jsx` | Responsive desktop and mobile navigation |
 
 ---
 
 # 11. Detailed Routing Documentation
 
-Because React Router is not installed, all routing is **virtual** and managed via the `currentScreen` state in `src/App.tsx`.
+The application uses React Router. Existing Customer and Provider routes are handled in `src/App.jsx`; the Admin console is mounted at `/admin`.
 
 ```text
-Virtual App Routing Tree (App.tsx):
-├── Screen State: 'discover' (Default)
-│   ├── Component: <DiscoverScreen />
-│   └── Triggered by: Top Nav "Discover", Logo Click, Footer "Surplus Bakeries"
-│
-├── Screen State: 'item-detail'
-│   ├── Component: <ItemDetailScreen item={selectedItem} />
-│   └── Triggered by: Clicking any item card in DiscoverScreen or Notification item
-│
-├── Screen State: 'my-reservations'
-│   ├── Component: <ReservationsScreen reservation={currentReservation} />
-│   └── Triggered by: Top Nav "My Reservations", Reserve Success in ItemDetailScreen
-│
-└── Screen State: 'provider-hub'
-    ├── Component: <ProviderHubScreen />
-    └── Triggered by: Top Nav "For Providers", Footer "Provider Portal"
+Route and role:
+├── /login                 Public login; redirects ADMIN to /admin after authentication
+├── /reservations          USER only
+├── /provider/*            PROVIDER only
+└── /admin/*               ADMIN only; AdminHubScreen manages console sections
 ```
 
 ### Route Security & Access Control
-* **Protected Routes**: ❌ None. Any user can switch to the Provider Hub by clicking "For Providers" in the header or footer.
-* **Role-Based Routing**: ❌ None. No concept of authenticated User vs Provider roles.
-* **Unauthorized Handling**: ❌ None.
+* **Frontend route protection**: `ProtectedRoute` redirects unauthenticated and mismatched roles to login or their role's home screen.
+* **Backend authorization**: Protected APIs reload the User from MongoDB. Admin routes require role `ADMIN`; blocked accounts are denied even with an unexpired JWT.
+* **Security boundary**: Frontend route checks improve navigation only. API middleware is authoritative.
 
 ---
 
@@ -418,7 +405,7 @@ Virtual App Routing Tree (App.tsx):
 * **Surplus Bakeries / Produce Crates / Daily Prepared Meals**: Navigates to `'discover'` (`✅ Working`).
 * **Provider Portal**: Navigates to `'provider-hub'` (`✅ Working`).
 * **Zero Waste Pledge**: Opens `How It Works` modal (`✅ Working`).
-* **Merchant Guidelines / Verification QR FAQ / Privacy Policy / Terms of Service**: Static text span tags without click handlers (`🔵 UI Placeholder`).
+* **Merchant Guidelines / Pickup Code FAQ / Privacy Policy / Terms of Service**: Static text span tags without click handlers (`🔵 UI Placeholder`).
 
 ---
 
@@ -450,7 +437,7 @@ All mock data resides in `src/data/mockData.ts`.
 ### 2. `INITIAL_RESERVATION` (Reservation Object)
 * **File**: `src/data/mockData.ts`
 * **Purpose**: Pre-populated active reservation for demonstration on application load.
-* **Fields**: `id` (`res-90821`), `passId` (`#90821`), `claimCode` (`FR-4821`), `status` (`active`), `itemId`, `itemTitle`, `itemImage`, `providerName`, `providerAddress`, `providerPhone`, `quantity`, `unitPrice`, `originalUnitPrice`, `totalPrice`, `totalOriginalPrice`, `savings`, `pickupWindow`, `deadlineMinutesLeft` (24), `co2PreventedKg`, `distanceKm`, `walkMinutes`, `reservedAt`.
+* **Fields**: `reservationId`, `pickupCode` (for example `FR-ABC123`), `status`, `userId`, `listingId`, `providerId`, `quantity`, `totalPrice`, `pickupVerifiedAt`, and reservation timestamps.
 
 ### 3. `INITIAL_PROVIDER_BATCHES` (Array of 3 ProviderBatch Objects)
 * **File**: `src/data/mockData.ts`
@@ -470,7 +457,7 @@ All mock data resides in `src/data/mockData.ts`.
 | :--- | :--- | :--- | :--- | :--- |
 | **Search & Filter Form** | `DiscoverScreen.tsx` | Search text, Radius dropdown, Categories, Price range, Pickup window, Dietary checkboxes | None (real-time input handling) | Real-time `useMemo` filter |
 | **Quantity & Reserve Form** | `ItemDetailScreen.tsx` | Quantity selector (`-` / `+`) | Min: 1, Max: `stockLeft` | `handleReserve()` simulates 600ms delay then calls `onReserveSuccess()` |
-| **Manual Verification Code Form** | `ProviderHubScreen.tsx` | Code text input | Trim & uppercase normalization | `handleManualVerify()` matches against pickup queue array |
+| **Manual Verification Code Form** | `ProviderHubScreen.tsx` | Code text input | Trim & uppercase normalization | Sends the code to the authenticated reservation verification API |
 | **Create Surplus Batch Form** | `ProviderHubScreen.tsx` | Title, Original Price, Rescue Price, Quantity | HTML5 `required`, `min="1"`, `max="50"` | `handleCreateBatch()` appends to local `batches` state |
 | **Cancel Reservation Modal Form** | `ReservationsScreen.tsx` | Confirmation button | None | `onCancelReservation()` updates reservation status to `'cancelled'` |
 
@@ -483,15 +470,13 @@ All mock data resides in `src/data/mockData.ts`.
 * Live multi-criteria text search, radius filtering, dietary tag filtering, category toggling, and price slider filtering in `DiscoverScreen`.
 * Interactive thumbnail image switching on `ItemDetailScreen`.
 * Dynamic quantity adjustment with real-time price and savings calculation on `ItemDetailScreen`.
-* Reservation creation handler in `App.tsx` generating unique random claim codes (`FR-xxxx`) and pass IDs (`#xxxxx`).
-* Real-time 1-second countdown timer for pickup deadlines on `ReservationsScreen`.
-* Clipboard code copying (`navigator.clipboard.writeText`) on `ReservationsScreen`.
-* Verification of customer pickup codes in `ProviderHubScreen` updating incoming queue status.
+* Backend reservation creation generates a unique pickup code (`FR-XXXXXX`) and returns it to the customer.
+* Customer reservation details display the pickup code and reservation status.
+* Provider verification sends the manually entered code to the API, which validates ownership and reservation status before marking it collected.
 * Creation of new surplus listing batches in `ProviderHubScreen` adding to live batches table.
 
 ## UI Only / Prototypes
 * AI Auto listing suggestion text and badges.
-* QR Code scanning viewfinder (uses simulated button triggers instead of camera hardware API).
 * Add to Apple/Google Wallet button (simulates feedback state for 3 seconds).
 * Map previews (uses static Google-hosted map imagery instead of interactive Mapbox/Google Maps JS SDK).
 * Print bag slips button (triggers browser `alert()`).
@@ -504,7 +489,6 @@ All mock data resides in `src/data/mockData.ts`.
 * Real backend REST API server endpoints.
 * MongoDB database models, connections, and persistence.
 * User & Provider authentication (JWT / sessions / OAuth).
-* Camera QR code scanner integration.
 * Real-time WebSocket updates for live stock decrements.
 
 ---
@@ -525,9 +509,9 @@ Target FoodRescue Business Flow vs Current Codebase Implementation:
 | **6. View Food Details** | ✅ | ❌ | ❌ | ✅ | **Client-Side**: Displays selected item object |
 | **7. Reserve Quantity** | ✅ | ❌ | ❌ | 🟡 | **UI State**: Instantiates `Reservation` object in React state |
 | **8. Remaining Quantity Decreases** | ❌ | ❌ | ❌ | ❌ | **Missing**: Item stock count is not decremented |
-| **9. Pickup QR Code Generated** | ✅ | ❌ | ❌ | 🟡 | **UI Only**: Static SVG QR code rendered with random code text |
-| **10. User Collects Food at Counter** | ✅ | ❌ | ❌ | 🟡 | **Simulated**: Customer shows pass code `FR-4821` |
-| **11. Provider Verifies Pickup** | ✅ | ❌ | ❌ | 🟡 | **Client-Side**: Provider enters code or clicks test scan button |
+| **9. Pickup Code Generated** | ✅ | ✅ | ✅ | ✅ | Backend generates a unique code and displays it in customer reservation details |
+| **10. User Collects Food at Counter** | ✅ | ✅ | ✅ | ✅ | Customer shares the pickup code with the Provider |
+| **11. Provider Verifies Pickup** | ✅ | ✅ | ✅ | ✅ | Provider manually enters the code; the backend validates ownership, status and code before collection |
 | **12. Reservation Status = COLLECTED** | ✅ | ❌ | ❌ | 🟡 | **Client-Side**: Updates queue item status to `'verified'` |
 | **13. Food Status = RESCUED** | 🟡 | ❌ | ❌ | ❌ | **Mock**: Batch percentage text updated in local state |
 | **14. User Impact Metrics Updated** | 🟡 | ❌ | ❌ | ❌ | **Mock**: Displayed stats are hardcoded text |
@@ -549,9 +533,9 @@ Target FoodRescue Business Flow vs Current Codebase Implementation:
 * **Current Status**: 🔵 UI Placeholder
 * **Inspection Findings**: `@google/genai` is present in `package.json`. In `ProviderHubScreen.tsx`, badges such as `AI Auto` and text like `"AI suggested rescue price gives optimal sellout probability of 94%"` are hardcoded in the JSX templates. No API call to Gemini AI is made.
 
-### 4. QR Pickup Verification
-* **Current Status**: 🟡 UI State Prototype
-* **Inspection Findings**: `ReservationsScreen.tsx` renders a custom vector SVG QR pattern. `ProviderHubScreen.tsx` features a manual code input and a modal with simulated scan buttons (`Scan #FR-4821`). Validating a code changes status in `pickups` state. Camera hardware access (e.g., `html5-qrcode`) is not integrated.
+### 4. Manual Pickup Code Verification
+* **Current Status**: ✅ Backend-enforced
+* **Inspection Findings**: Customers view the pickup code in reservation details. Providers enter the code manually; the API verifies the provider owns the listing, rejects invalid or ineligible reservations, and atomically records collection time and status.
 
 ---
 
@@ -658,11 +642,11 @@ Node.js + Express + MongoDB.
 
 # 24. Authentication & Authorization Status
 
-* **Status**: ❌ Not Implemented (UI-Only Mock User).
-* **Consumer Side**: User is fixed to `"Priya K."` (`USER_AVATAR_URL`).
-* **Provider Side**: Provider is fixed to `"Chef Rohan"` (`Crust & Crumb Bakery`).
-* **Auth Endpoints**: None.
-* **Token Storage**: No JWT, sessions, or LocalStorage usage for auth tokens.
+* **Status**: Implemented with password hashing, JWT login, protected `/api/auth/me`, and role-specific frontend routes.
+* **Account roles**: `USER`, `PROVIDER`, and `ADMIN`; public signup accepts only `USER` and `PROVIDER`.
+* **Account status**: `ACTIVE` and `BLOCKED`; blocked accounts cannot log in or continue authenticated API requests.
+* **Admin API**: `/api/admin/*` uses authentication plus Admin-only authorization. Admins cannot block their own account.
+* **Provisioning**: Admin accounts are created through the environment-configured `npm run seed:admin` command, not public signup.
 
 ---
 
@@ -670,16 +654,14 @@ Node.js + Express + MongoDB.
 
 ```text
 Database Status:
-❌ Not implemented in current project.
+MongoDB through Mongoose. Database-backed APIs and aggregates power Admin and existing Customer/Provider flows.
 
-Planned Target Database:
-MongoDB (via Mongoose ODM)
+Collections:
+- User (role, account status, credentials, profile)
+- FoodListing (provider, inventory, prices, availability, reversible Admin moderation flag)
+- Reservation (customer, listing, quantity, manual pickup code, collection status/time)
 
-Planned Core Collections:
-- User (buyers/consumers)
-- Provider (bakeries/restaurants)
-- FoodListing (surplus items/batches)
-- Reservation (claimed passes & QR codes)
+No separate Provider collection is used; providers are Users with role `PROVIDER`.
 ```
 
 ---
@@ -688,14 +670,17 @@ Planned Core Collections:
 
 ### `.env.example` File Inspection
 ```bash
-# GEMINI_API_KEY: Required for Gemini AI API calls.
-GEMINI_API_KEY="MY_GEMINI_API_KEY"
-
-# APP_URL: The URL where this applet is hosted.
-APP_URL="MY_APP_URL"
+PORT=5000
+MONGODB_URI=
+JWT_SECRET=
+ADMIN_NAME=
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
+ADMIN_PHONE=
+ADMIN_LOCATION=
 ```
 
-* **Status**: `.env.example` is present as a template. No `.env` or `.env.local` containing live keys was found in the workspace.
+* **Status**: Backend settings are documented in `backend/.env.example`. The Admin seed requires the five `ADMIN_*` values and a password of at least 12 characters. Keep real credentials out of source control.
 
 ---
 
@@ -723,33 +708,23 @@ APP_URL="MY_APP_URL"
 
 ```text
 Environment Test Results:
-- Command Executed: npm run build
-- Build Result    : FAIL (Environment Dependency Issue)
-- Root Cause      : `node_modules` directory is not currently present in the workspace root.
-                    System reported "'vite' is not recognized as an internal or external command".
-- Source Code Status: PASS (TypeScript source files are clean, syntactically valid, and well-typed).
+- Frontend Command: npm run build (foodrescue)
+- Frontend Result : PASS
+- Backend Command : node --test (backend)
+- Backend Result  : PASS (13 tests, including pickup verification and Admin access/moderation)
+- Live MongoDB/E2E: Not run; no configured database/browser session was available for end-to-end testing.
 ```
 
-* *Note: As per task rules, no packages were installed and no source code was modified during verification.*
+* No dependencies were added for the Admin module.
 
 ---
 
 # 29. Known Issues & Audit Findings
 
-### 1. Absence of Database & Backend Server
-* **Impact**: All data changes (creating batches, reserving items, verifying QR codes) are transient and reset on page refresh.
-
-### 2. Lack of Router & Direct URL Deep-Linking
-* **Impact**: Reloading the browser while on `/provider-hub` or `/item-detail` returns the user to the default Discover view (`'discover'`).
-
-### 3. Missing Real Security / Protected Routes
-* **Impact**: Consumers can directly access the merchant Provider Hub view without authentication.
-
-### 4. Non-Functional Placeholder Links
-* **Impact**: Footer links for Privacy Policy, Terms of Service, Merchant Guidelines, and Verification FAQ do not perform any action when clicked.
-
-### 5. Inactive Injected Dependencies
-* **Impact**: `express`, `@google/genai`, and `motion` are present in `package.json` but not wired up to runtime execution scripts.
+* No live MongoDB-backed browser walkthrough was performed in this implementation session.
+* Reservation records do not snapshot the rescue price. Admin amount displays are estimates based on the listing's current price, not historical revenue.
+* Listing moderation intentionally hides a listing rather than deleting records. Existing reservations remain intact and use the Provider-only manual pickup verification API.
+* Other product-level placeholders and real-time/AI features noted elsewhere in this historical audit are outside the Admin module scope.
 
 ---
 
@@ -763,11 +738,10 @@ Environment Test Results:
 
 ### Provider-Facing
 * Merchant onboarding & FSSAI registration form.
-* Real camera-based QR code scanner integration.
 * Live inventory sync across multiple counter terminals.
 
 ### Admin-Facing
-* Full Admin Dashboard for approving new providers and managing disputes.
+* Admin dashboard, account management, reversible listing moderation, reservation views, analytics, profile editing, and password change are implemented.
 
 ### Infrastructure & Backend
 * Node.js + Express REST API server.
@@ -784,17 +758,17 @@ Environment Test Results:
 | **Food Discovery Feed** | Yes | Yes | ✅ Implemented | High-fidelity UI with live memory filters |
 | **Search & Filtering** | Yes | Yes | ✅ Implemented | Real-time text search, price & dietary filters |
 | **Item Detail View** | Yes | Yes | ✅ Implemented | Gallery, transparency notes, quantity selector |
-| **Reservation System** | Yes | Yes | 🟡 UI / Client State | Generates mock pass; no DB persistence |
-| **QR Pickup Verification**| Yes | Yes | 🟡 UI / Client State | Custom SVG QR pass + manual code search |
+| **Reservation System** | Yes | Yes | ✅ Backend-Enforced | Persists reservation and pickup code |
+| **Manual Pickup Verification** | Yes | Yes | ✅ Backend-Enforced | Provider submits the customer pickup code for validation |
 | **Provider Dashboard** | Yes | Yes | ✅ Implemented | Bento metrics, active batches table, queue |
 | **Surplus Batch Creator** | Yes | Yes | 🟡 UI / Client State | Modal form appends to local React state |
 | **Rescue Priority Logic**| Yes | Yes | 🔴 Mock Data | Hardcoded urgent flags in dataset |
 | **AI Listing Assistant** | Yes | Yes | 🔵 UI Placeholder | UI badges exist; SDK installed; no API calls |
-| **Authentication** | Yes | No | ❌ Missing | Hardcoded mock user profiles |
-| **Backend REST API** | Yes | No | ❌ Missing | No Express server files present |
-| **MongoDB Database** | Yes | No | ❌ Missing | No database connection or models |
+| **Authentication** | Yes | Yes | ✅ Backend-Enforced | JWT and role authorization; blocked account checks |
+| **Backend REST API** | Yes | Yes | ✅ Implemented | Express routes for auth, listings, reservations, and Admin |
+| **MongoDB Database** | Yes | Yes | ✅ Implemented | Mongoose User, FoodListing, and Reservation models |
 | **Real-time WebSockets** | Yes | No | ❌ Missing | Local timers only |
-| **Admin Management** | Yes | No | ❌ Missing | Not built |
+| **Admin Management** | Yes | Yes | ✅ Backend-Enforced | Protected console, account status, listing moderation, reports, analytics |
 
 ---
 
@@ -817,7 +791,7 @@ Phase 3: Core Business Logic APIs
 7. Implement Provider FoodListing CRUD APIs (/api/listings).
 8. Implement Consumer Discovery & Filter APIs with MongoDB spatial index queries (/api/listings/search).
 9. Implement Reservation system API with atomic stock decrement logic (/api/reservations).
-10. Implement QR Code generation & verification endpoints (/api/reservations/verify).
+10. Implement manual pickup-code verification at `/api/reservations/verify`.
 
 Phase 4: Real-Time & Advanced Differentiators
 11. Integrate Socket.IO for real-time inventory updates across clients.
@@ -882,17 +856,18 @@ interface IFoodListing {
   status: 'active' | 'sold_out' | 'expired';
 }
 
-// 4. Reservation Schema (Pickup Passes)
+// 4. Reservation Schema
 interface IReservation {
   _id: ObjectId;
-  passId: string;
-  claimCode: string;
+  reservationId: ObjectId;
+  pickupCode: string;
   userId: ObjectId;
   listingId: ObjectId;
   providerId: ObjectId;
   quantity: number;
   totalPrice: number;
   status: 'active' | 'completed' | 'cancelled' | 'expired';
+  pickupVerifiedAt: Date | null;
   reservedAt: Date;
   expiresAt: Date;
 }
@@ -919,7 +894,7 @@ interface IReservation {
 * `POST /api/reservations` — Reserve quantity of surplus listing (atomic stock decrement).
 * `GET /api/reservations/user` — Get consumer active & past reservations.
 * `GET /api/reservations/provider` — Get provider incoming pickup queue.
-* `POST /api/reservations/verify` — Provider verifies QR pass or claim code.
+* `PATCH /api/reservations/verify` — Provider verifies a manually entered pickup code.
 * `POST /api/reservations/:id/cancel` — Release reserved surplus pack.
 
 ---
@@ -930,10 +905,12 @@ interface IReservation {
 ================================================================================
 FINAL VERIFICATION SUMMARY
 ================================================================================
-Documentation Created : FOODRESCUE_PROJECT_STATUS.md (Project Root)
-Source Code Modified  : NO (0 existing files altered)
-New Code Files Built  : NONE (Documentation file created only)
-Verified File Count   : 14 Source & Configuration Files Inspected
+Admin Module          : Implemented (protected dashboard, management, analytics, profile)
+Backend Authorization : ADMIN-only APIs; blocked accounts rejected server-side
+Pickup Workflow       : Existing manual Provider code verification preserved
+Frontend Build        : PASS (`npm run build` in `foodrescue`)
+Backend Tests         : PASS (13 tests via `node --test` in `backend`)
+Live MongoDB/E2E      : Not run in this environment
 ================================================================================
 ```
 

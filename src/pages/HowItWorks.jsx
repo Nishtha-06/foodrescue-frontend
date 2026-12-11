@@ -5,7 +5,7 @@ const flow = [
   ["priority_high", "Rescue Priority surfaces urgency", "Urgent listings can be highlighted so nearby users can spot food that needs attention."],
   ["travel_explore", "Nearby users discover it", "People browse available listings in their area and review the details."],
   ["shopping_bag", "User reserves a quantity", "A reservation holds the selected quantity for the displayed pickup window."],
-  ["qr_code_2", "Pickup code is generated", "The reservation includes a pickup QR/code to present at collection."],
+  ["key", "Pickup code is generated", "Share the reservation pickup code with the provider when collecting your food."],
   ["hail", "User collects the food", "The user visits the provider during the stated pickup window."],
   ["fact_check", "Provider verifies pickup", "The provider checks the reservation code when handing over the food."],
   ["task_alt", "Food is marked rescued", "After verification, the listing's reserved food is recorded as collected."],

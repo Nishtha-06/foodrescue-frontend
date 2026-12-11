@@ -56,7 +56,7 @@ export default function Signup() {
     });
 
     setTimeout(()=>{ // after successful signup after 1.5 seconds the user will be redirected to the login page.
-      navigate("/login");
+      navigate("/login/user");
     },1500);
   }
   catch(error){
@@ -188,7 +188,7 @@ export default function Signup() {
           Already have an account?{" "}
           <button
             type="button"
-            onClick={() => navigate("/login")}
+            onClick={() => navigate("/login/user")}
             className="font-semibold text-green-600 hover:text-green-700"
           >
             Login

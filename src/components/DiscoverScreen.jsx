@@ -748,9 +748,9 @@ export const DiscoverScreen = ({
               <div className="w-10 h-10 rounded-full bg-[#89f5e7] text-[#00201d] flex items-center justify-center font-headline font-bold text-base">
                 3
               </div>
-              <h3 className="font-headline font-bold text-base text-[#131b2e]">Show QR Pass</h3>
+              <h3 className="font-headline font-bold text-base text-[#131b2e]">Share Pickup Code</h3>
               <p className="text-xs text-[#3d4947] leading-relaxed">
-                Quickly show your instant verification QR to the counter team. No cash exchange required.
+                Share your reservation pickup code with the provider to confirm collection.
               </p>
             </div>
 

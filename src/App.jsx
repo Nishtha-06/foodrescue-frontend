@@ -22,6 +22,8 @@ import About from "./pages/About";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ProviderSignup from "./pages/ProviderSignup";
+import RoleSelection from "./pages/RoleSelection";
+import AdminHubScreen from "./components/admin/AdminHubScreen";
 
 /* Existing user screens are kept intact. */
 function FoodRescueApp() {
@@ -294,9 +296,20 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/how-it-works" element={<HowItWorks />} />
         <Route path="/about" element={<About />} />
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<RoleSelection />} />
+        <Route path="/login/user" element={<Login role="USER" />} />
+        <Route path="/login/provider" element={<Login role="PROVIDER" />} />
+        <Route path="/admin/login" element={<Login role="ADMIN" />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/provider/signup" element={<ProviderSignup />} />
+        <Route
+          path="/admin/*"
+          element={
+            <ProtectedRoute allowedRole="ADMIN">
+              <AdminHubScreen />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/*" element={<FoodRescueApp />} />
       </Routes>
     </BrowserRouter>

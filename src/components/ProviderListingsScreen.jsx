@@ -246,9 +246,16 @@ export default function ProviderListingsScreen({
                   </div>
 
                   <span className="self-start rounded-full bg-[#008378]/15 px-3 py-1 text-xs font-bold text-[#00685f]">
-                    {listing.status}
+                    {listing.adminDeactivated ? "HIDDEN BY ADMIN" : listing.status}
                   </span>
                 </div>
+
+                {listing.adminDeactivated && (
+                  <p className="mt-2 rounded-xl border border-[#dae2fd] bg-[#f2f3ff] p-3 text-xs text-[#3d4947]">
+                    This listing is hidden from customer discovery.
+                    {listing.adminDeactivationReason ? ` Reason: ${listing.adminDeactivationReason}` : ""}
+                  </p>
+                )}
 
                 {/* Listing information */}
                 <p className="mt-4 text-sm text-[#3d4947]">

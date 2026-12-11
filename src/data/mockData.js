@@ -230,8 +230,7 @@ export const SURPLUS_ITEMS = [
 ];
 export const INITIAL_RESERVATION = {
   id: "res-90821",
-  passId: "#90821",
-  claimCode: "FR-4821",
+  pickupCode: "FR-4821",
   status: "active",
   itemId: "crust-sourdough",
   itemTitle: "Artisan Sourdough & Croissant Mystery Pack",
@@ -320,7 +319,7 @@ export const INITIAL_INCOMING_PICKUPS = [
     status: "waiting"
   }
 ];
-export const BRAND_LOGO_URL = "https://lh3.googleusercontent.com/aida/AEtjO1WaKG9Ew0CEumJKvLZEJaGVhMT5U6N7RmLCce7zX9ERQ7-UVLd9LJ5FOrdAP1tRYCzMnrEmjRafxvzFhmuRVPXS06uSfzCxdRwjp7BNLLhYfKH9kqEUXBwNt-F2bhnCQcUF1hwMZshvAW8wF4MONT8WLkmpjSFN2xyA5p4ic8FUUrnGtic4SkTIGAanKN77--TuOjEcdIcwHdGy_n0YAEI7XqEcTvWfuIcrRIFG6ZsLTZ9DLCoBoxKZBQ";
+export const BRAND_LOGO_URL = "/images/foodrescue-logo.svg";
 export const USER_AVATAR_URL = "https://lh3.googleusercontent.com/aida/AEtjO1VygXGjEcKkC2zTF5fGZ_Ui8h7p89fXTeAXB9dLEGQtSwtrgU3jiz5tI9EMEvSqNJd9wvYf4RP3BIIuev4Vgsfg8L1FSHgm_7a-l5RGyk_F_bUBhp95n6eadohw01TFjD3aH4JVvAjnfLk0wIF5KjFeZbGBGFW6fl0iFQk6Gua2KSN_EC-vY9yk1FqBKLWa6QPaLRsSRO2wxu_p-qeXQvc9AJwu0ulhTYrsXGFdWtRSa3pEK_6E5o6_olo";
 export const INDIRANAGAR_MAP_URL = "https://lh3.googleusercontent.com/aida-public/AB6AXuAI8-sjcZ652yFPozH9XcZSCA1h8O-m1TQL6gQ1_j-Z2Edi7MngDz7-c4ZgMtSdPga1yBj-uw8wZQ1Q4LfiVusUtJdpLhN9_n91tp5togJoluIz-0LmOa9v4r-2LD6jJoUjqdO2AlWHa2g36DONSUnEkd1jY1cgUugrWaebMwduLhHPuy-SKVN3TNmgjpc68EukP3VBkuXLsEkjuJ-xH59ga0YRjR2ax1WUF8CCCuGwZH_2DalCEtRY";
 export const CRUST_MAP_URL = "https://lh3.googleusercontent.com/aida-public/AB6AXuBh-iXxRrrSnkOdlTUapu3MkHxSvwSZIuAX2VDHYsLFxdgbDtC1ZpM7IQsRNPA2uGAgKWTACwDo7nnnM8J3EhlNdM7MY3-kwHRtQT1Ib3984s5h1OLPupemx3OpZYmwjp2ioVBWr5iSDbkUbX_gELkJZmV8q-ZJuSmWDjMBV2Smlk-gVjpB8BQc02mA4r2Jy8X5EgsUOv8-f7caa1xl3n9-adZsIeuEssm0DbyQplqBBO5-QKxfMyg2";

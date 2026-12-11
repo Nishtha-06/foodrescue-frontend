@@ -1,12 +1,13 @@
 // Display and manage reservations made for the logged-in provider's food listings.
 import { useEffect, useState } from "react";
 
-export const ProviderReservationsScreen = ({ onBack }) => {
+export const ProviderReservationsScreen = ({ onBack, initialVerificationId }) => {
   const [reservations, setReservations] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
   const [pickupCodes, setPickupCodes] = useState({});
+  const [verificationOpenId, setVerificationOpenId] = useState(initialVerificationId || null);
   const [verifyingId, setVerifyingId] = useState(null);
   const [verifyError, setVerifyError] = useState(null);
   const [verifySuccess, setVerifySuccess] = useState(null);
@@ -57,7 +58,7 @@ export const ProviderReservationsScreen = ({ onBack }) => {
     fetchReservations();
   }, []);
 
-  const handleVerifyPickup = async (reservationId, presetCode = null) => {
+  const handleVerifyPickup = async (reservationId) => {
     if (verifyingId !== null) return;
     try {
       setVerifyError(null);
@@ -68,7 +69,7 @@ export const ProviderReservationsScreen = ({ onBack }) => {
         throw new Error("Please log in to verify pickup.");
       }
 
-      const code = (presetCode || pickupCodes[reservationId] || "").trim().toUpperCase();
+      const code = (pickupCodes[reservationId] || "").trim().toUpperCase();
 
       if (!code) {
         setVerifyError("Please enter the pickup code to verify.");
@@ -114,6 +115,7 @@ export const ProviderReservationsScreen = ({ onBack }) => {
       );
 
       setPickupCodes((prev) => ({ ...prev, [reservationId]: "" }));
+      setVerificationOpenId(null);
       setVerifySuccess(data.message || `Pickup verified! Reservation ${code} marked as Collected.`);
     } catch (error) {
       setVerifyError(
@@ -296,15 +298,6 @@ export const ProviderReservationsScreen = ({ onBack }) => {
                       )}
                     </div>
 
-                    {/* Pickup code display */}
-                    <div className="bg-[#f2f3ff] rounded-xl px-5 py-3 border border-[#eaedff] min-w-[180px]">
-                      <p className="text-[10px] text-[#6d7a77] uppercase tracking-wider font-bold">
-                        Customer Pickup Code
-                      </p>
-                      <p className="font-mono text-xl tracking-wider text-[#131b2e] font-extrabold mt-0.5">
-                        {entry.pickupCode || "N/A"}
-                      </p>
-                    </div>
                   </div>
 
                   {/* Customer and Listing metadata */}
@@ -360,45 +353,56 @@ export const ProviderReservationsScreen = ({ onBack }) => {
                   {/* Verification action area for RESERVED items */}
                   {isReserved && (
                     <div className="pt-4 border-t border-[#eaedff]">
-                      <div className="flex flex-col sm:flex-row items-center gap-3">
-                        <div className="flex-1 w-full">
-                          <label
-                            htmlFor={`pickup-${entry._id}`}
-                            className="block text-xs font-bold text-[#3d4947] mb-1.5"
-                          >
-                            Enter or confirm pickup code:
-                          </label>
-                          <input
-                            id={`pickup-${entry._id}`}
-                            type="text"
-                            value={pickupCodes[entry._id] !== undefined ? pickupCodes[entry._id] : entry.pickupCode || ""}
-                            onChange={(e) =>
-                              setPickupCodes((prev) => ({
-                                ...prev,
-                                [entry._id]: e.target.value.toUpperCase(),
-                              }))
-                            }
-                            placeholder="FR-XXXXXX"
-                            className="w-full px-4 py-2.5 rounded-xl border border-[#dae2fd] bg-white font-mono text-sm font-bold tracking-wider text-[#131b2e] outline-none focus:border-[#00685f] focus:ring-2 focus:ring-[#00685f]/10"
-                          />
-                        </div>
-
-                        <div className="self-end w-full sm:w-auto">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVerifyError(null);
+                          setVerificationOpenId((current) => current === entry._id ? null : entry._id);
+                        }}
+                        disabled={verifyingId !== null}
+                        className="px-6 py-2.5 rounded-full bg-[#00685f] text-white text-sm font-bold hover:bg-[#008378] transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+                      >
+                        Verify Pickup
+                      </button>
+                      {verificationOpenId === entry._id && (
+                        <form
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            handleVerifyPickup(entry._id);
+                          }}
+                          className="mt-4 flex flex-col sm:flex-row items-end gap-3"
+                        >
+                          <div className="flex-1 w-full">
+                            <label
+                              htmlFor={`pickup-${entry._id}`}
+                              className="block text-xs font-bold text-[#3d4947] mb-1.5"
+                            >
+                              Enter the customer&apos;s pickup code:
+                            </label>
+                            <input
+                              id={`pickup-${entry._id}`}
+                              type="text"
+                              autoComplete="off"
+                              value={pickupCodes[entry._id] || ""}
+                              onChange={(event) =>
+                                setPickupCodes((prev) => ({
+                                  ...prev,
+                                  [entry._id]: event.target.value.toUpperCase(),
+                                }))
+                              }
+                              placeholder="FR-XXXXXX"
+                              className="w-full px-4 py-2.5 rounded-xl border border-[#dae2fd] bg-white font-mono text-sm font-bold tracking-wider text-[#131b2e] outline-none focus:border-[#00685f] focus:ring-2 focus:ring-[#00685f]/10"
+                            />
+                          </div>
                           <button
-                            type="button"
-                            onClick={() =>
-                              handleVerifyPickup(
-                                entry._id,
-                                pickupCodes[entry._id] !== undefined ? pickupCodes[entry._id] : entry.pickupCode
-                              )
-                            }
+                            type="submit"
                             disabled={verifyingId !== null}
                             className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#00685f] text-white text-sm font-bold hover:bg-[#008378] transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
                           >
-                            {verifyingId === entry._id ? "Verifying..." : "Verify Pickup"}
+                            {verifyingId === entry._id ? "Verifying..." : "Confirm Pickup"}
                           </button>
-                        </div>
-                      </div>
+                        </form>
+                      )}
                     </div>
                   )}
 
