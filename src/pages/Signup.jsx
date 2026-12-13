@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import PublicPageLayout from "../components/PublicPageLayout";
+import { apiUrl } from "../services/apiConfig";
 
 const field = "mt-1 w-full rounded-xl border border-[#c9d8d4] bg-white px-4 py-3 text-[#131b2e] outline-none focus:border-[#008378] focus:ring-2 focus:ring-[#008378]/15";
 const fields = [
@@ -24,7 +25,7 @@ export default function Signup() {
     setSuccess("");
     setLoading(true);
     try {
-      const response = await fetch("http://localhost:5000/api/auth/signup", {
+      const response = await fetch(apiUrl("/auth/signup"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),

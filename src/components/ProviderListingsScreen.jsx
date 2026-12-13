@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { apiUrl } from "../services/apiConfig";
 
 export default function ProviderListingsScreen({
   onNavigateToDashboard,
@@ -32,7 +33,7 @@ export default function ProviderListingsScreen({
       }
 
       const response = await fetch(
-        "http://localhost:5000/api/listings/provider",
+        apiUrl("/listings/provider"),
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -109,7 +110,7 @@ export default function ProviderListingsScreen({
       }
 
       const response = await fetch(
-        `http://localhost:5000/api/listings/${listing._id}/cancel`,
+        apiUrl(`/listings/${listing._id}/cancel`),
         {
           // IMPORTANT:
           // Backend route is:

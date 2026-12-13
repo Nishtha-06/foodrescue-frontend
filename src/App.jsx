@@ -15,6 +15,7 @@ import { ProviderHubScreen } from "./components/ProviderHubScreen";
 import ProviderListingsScreen from "./components/ProviderListingsScreen";
 import EditListingScreen from "./components/EditListingScreen";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { apiUrl } from "./services/apiConfig";
 import { InfoModal } from "./components/InfoModals";
 import Home from "./pages/Home";
 import HowItWorks from "./pages/HowItWorks";
@@ -48,7 +49,7 @@ function FoodRescueApp() {
 
     const fetchListing = async () => {
       try {
-        const response = await fetch(`http://localhost:5000/api/listings/${listingId}`);
+        const response = await fetch(apiUrl(`/listings/${listingId}`));
         const data = await response.json();
         if (!response.ok || !data.success) {
           throw new Error(data.message || "Food listing not found.");

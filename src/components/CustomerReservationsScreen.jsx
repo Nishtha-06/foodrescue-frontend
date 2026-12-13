@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { reviewApi } from "../services/api";
+import ReviewEditor from "./ReviewEditor";
+import { apiUrl } from "../services/apiConfig";
 
 const getStatusClasses = (status) => {
   if (status === "RESERVED") return "bg-[#d7f5e8] text-[#00685f]";
@@ -17,6 +20,9 @@ export default function CustomerReservationsScreen({ onNavigateToDiscover }) {
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelError, setCancelError] = useState(null);
   const [cancelSuccess, setCancelSuccess] = useState(null);
+  const [reviewsByReservation, setReviewsByReservation] = useState({});
+  const [reviewReservation, setReviewReservation] = useState(null);
+  const [reviewSuccess, setReviewSuccess] = useState("");
 
   const fetchReservations = async () => {
     setIsLoading(true);
@@ -27,7 +33,7 @@ export default function CustomerReservationsScreen({ onNavigateToDiscover }) {
         throw new Error("Please log in to view your reservations.");
       }
 
-      const response = await fetch("http://localhost:5000/api/reservations/my", {
+      const response = await fetch(apiUrl("/reservations/my"), {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await response.json();
@@ -35,6 +41,15 @@ export default function CustomerReservationsScreen({ onNavigateToDiscover }) {
         throw new Error(data.message || "Failed to load reservations.");
       }
       setReservations(data.reservation || []);
+      try {
+        const reviewData = await reviewApi.mine();
+        setReviewsByReservation(Object.fromEntries((reviewData.reviews || []).map((review) => {
+          const reservationId = review.reservation?._id || review.reservation;
+          return [reservationId, review];
+        })));
+      } catch {
+        setReviewsByReservation({});
+      }
     } catch (error) {
       setLoadError(error.message || "Failed to load reservations.");
     } finally {
@@ -55,7 +70,7 @@ export default function CustomerReservationsScreen({ onNavigateToDiscover }) {
       const token = localStorage.getItem("token");
       if (!token) throw new Error("Please log in to cancel your reservation.");
 
-      const response = await fetch(`http://localhost:5000/api/reservations/${reservationId}`, {
+      const response = await fetch(apiUrl(`/reservations/${reservationId}`), {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -115,6 +130,7 @@ export default function CustomerReservationsScreen({ onNavigateToDiscover }) {
             </button>
           </div>
         )}
+        {reviewSuccess && <div role="status" className="rounded-xl border border-[#008378]/20 bg-[#89f5e7]/30 p-4 text-sm font-semibold text-[#005049]">{reviewSuccess}</div>}
 
         {isLoading ? (
           <div className="bg-white rounded-2xl p-12 shadow-sm border border-[#dae2fd] text-center space-y-3">
@@ -272,10 +288,10 @@ export default function CustomerReservationsScreen({ onNavigateToDiscover }) {
                     )}
 
                     {entry.status === "COLLECTED" && (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e2e7ff] text-[#354263] text-xs font-bold">
-                        <span className="material-symbols-outlined text-[16px] text-[#00685f]">check_circle</span>
-                        Collected
-                      </span>
+                      <div className="flex flex-col items-end gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e2e7ff] text-[#354263] text-xs font-bold"><span className="material-symbols-outlined text-[16px] text-[#00685f]">check_circle</span>Collected</span>
+                        <button type="button" onClick={() => { setReviewSuccess(""); setReviewReservation(entry); }} className="rounded-full border border-[#008378]/30 px-3 py-1.5 text-xs font-bold text-[#00685f] hover:bg-[#e5f6f2]">{reviewsByReservation[entry._id] ? "Edit review" : "Rate & review"}</button>
+                      </div>
                     )}
 
                     {entry.status === "CANCELLED" && (
@@ -284,6 +300,7 @@ export default function CustomerReservationsScreen({ onNavigateToDiscover }) {
                       </span>
                     )}
                   </div>
+                  {reviewsByReservation[entry._id] && <div className="rounded-xl bg-[#f4fffc] p-3 text-sm"><p className="font-bold text-amber-500" aria-label={`${reviewsByReservation[entry._id].rating} out of 5 stars`}>{"★".repeat(reviewsByReservation[entry._id].rating)}{"☆".repeat(5 - reviewsByReservation[entry._id].rating)}</p><p className="mt-1 whitespace-pre-wrap text-[#53615e]">{reviewsByReservation[entry._id].comment}</p></div>}
                 </article>
               );
             })}
@@ -339,6 +356,7 @@ export default function CustomerReservationsScreen({ onNavigateToDiscover }) {
           </section>
         </div>
       )}
+      {reviewReservation && <ReviewEditor reservation={reviewReservation} existingReview={reviewsByReservation[reviewReservation._id]} onClose={() => setReviewReservation(null)} onSaved={(review) => { setReviewsByReservation((current) => ({ ...current, [reviewReservation._id]: review })); setReviewReservation(null); setReviewSuccess(reviewsByReservation[reviewReservation._id] ? "Your review was updated." : "Thank you. Your review was submitted."); }} />}
     </div>
   );
 }

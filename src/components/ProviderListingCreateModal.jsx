@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { apiUrl } from "../services/apiConfig";
 
 const inputClass = "w-full rounded-xl bg-[#f2f3ff] px-3 py-2 text-xs text-[#131b2e] outline-none focus:ring-1 focus:ring-[#00685f]";
 
@@ -103,7 +104,7 @@ export default function ProviderListingCreateModal({ title, setTitle, originalPr
           formData.append("images", item.file);
         });
 
-        const uploadRes = await fetch("http://localhost:5000/api/listings/upload-images", {
+        const uploadRes = await fetch(apiUrl("/listings/upload-images"), {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -131,7 +132,7 @@ export default function ProviderListingCreateModal({ title, setTitle, originalPr
       const galleryImageUrls = uploadedUrls.filter((_, idx) => idx !== mainIndex);
 
       // Step 3: Create listing with image URLs
-      const response = await fetch("http://localhost:5000/api/listings", {
+      const response = await fetch(apiUrl("/listings"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

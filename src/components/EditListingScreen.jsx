@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { apiUrl } from "../services/apiConfig";
 
 export default function EditListingScreen({ onBack }) {
   const { id } = useParams();
@@ -51,7 +52,7 @@ export default function EditListingScreen({ onBack }) {
         }
 
         const response = await fetch(
-          `http://localhost:5000/api/listings/${id}`,
+          apiUrl(`/listings/${id}`),
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -287,7 +288,7 @@ export default function EditListingScreen({ onBack }) {
         });
 
         const uploadResponse = await fetch(
-          "http://localhost:5000/api/listings/upload-images",
+          apiUrl("/listings/upload-images"),
           {
             method: "POST",
             headers: {
@@ -337,7 +338,7 @@ export default function EditListingScreen({ onBack }) {
 
       // Step 3: Send updated listing data
       const response = await fetch(
-        `http://localhost:5000/api/listings/${id}`,
+        apiUrl(`/listings/${id}`),
         {
           method: "PUT",
           headers: {

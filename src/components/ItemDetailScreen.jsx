@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SURPLUS_ITEMS } from "../data/mockData";
+import ProviderReviews from "./ProviderReviews";
+import { apiUrl } from "../services/apiConfig";
 
 export const ItemDetailScreen = ({ item: listing, onBackToDiscover, onReserveSuccess }) => {
   const navigate = useNavigate();
@@ -61,7 +63,7 @@ export const ItemDetailScreen = ({ item: listing, onBackToDiscover, onReserveSuc
         throw new Error("Please log in as a customer to reserve this food.");
       }
 
-      const response = await fetch("http://localhost:5000/api/reservations", {
+      const response = await fetch(apiUrl("/reservations"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -320,6 +322,7 @@ export const ItemDetailScreen = ({ item: listing, onBackToDiscover, onReserveSuc
                   </div>
                 </div>
               </div>
+              <ProviderReviews providerId={item.provider?._id || item.provider} />
             </div>
           </div>
 

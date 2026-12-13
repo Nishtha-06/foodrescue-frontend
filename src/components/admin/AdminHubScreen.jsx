@@ -5,6 +5,8 @@ import AdminDashboard from "./AdminDashboard";
 import AdminListings from "./AdminListings";
 import AdminProfile from "./AdminProfile";
 import AdminReservations from "./AdminReservations";
+import AdminReviews from "./AdminReviews";
+import NotificationCenter from "../NotificationCenter";
 
 const navItems = [
   ["dashboard", "Dashboard", "grid_view"],
@@ -12,6 +14,7 @@ const navItems = [
   ["providers", "Providers", "storefront"],
   ["listings", "Listings", "inventory_2"],
   ["reservations", "Reservations", "receipt_long"],
+  ["reviews", "Reviews", "rate_review"],
   ["analytics", "Analytics", "bar_chart"],
   ["profile", "Profile & Security", "manage_accounts"],
 ];
@@ -45,6 +48,7 @@ export default function AdminHubScreen() {
     if (activeSection === "providers") return <AdminAccounts providers />;
     if (activeSection === "listings") return <AdminListings />;
     if (activeSection === "reservations") return <AdminReservations />;
+    if (activeSection === "reviews") return <AdminReviews />;
     if (activeSection === "analytics") return <AdminAnalytics />;
     if (activeSection === "profile") return <AdminProfile onProfileChange={updateStoredProfile} />;
     return <AdminDashboard />;
@@ -82,7 +86,8 @@ export default function AdminHubScreen() {
       <div className="flex min-h-screen w-full flex-col lg:pl-60">
         <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#eaedff] bg-[#faf8ff]/90 px-4 shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl sm:px-8">
           <div className="font-headline text-sm font-bold text-[#131b2e]">FoodRescue Admin Console</div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            <NotificationCenter />
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eaedff] text-xs font-bold text-[#00685f]">{(adminUser?.name || "A").slice(0, 1).toUpperCase()}</div>
             <div className="hidden sm:flex sm:flex-col"><span className="text-xs font-bold text-[#131b2e]">{adminUser?.name || "Administrator"}</span><span className="text-[10px] text-[#6d7a77]">ADMIN</span></div>
           </div>

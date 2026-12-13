@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { apiUrl } from "../services/apiConfig";
 export const DiscoverScreen = ({
   onSelectItem,
   onQuickGrabAll
@@ -30,7 +31,7 @@ export const DiscoverScreen = ({
   useEffect(() => {
     const fetchListings = async () => {
       try{
-        const response = await fetch("http://localhost:5000/api/listings");
+        const response = await fetch(apiUrl("/listings"));
         const data = await response.json();
 
         if(data.success){

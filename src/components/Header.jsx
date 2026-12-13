@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import NotificationCenter from "./NotificationCenter";
 
 export const Header = ({
   currentScreen,
@@ -10,7 +11,6 @@ export const Header = ({
 }) => {
   const navigate = useNavigate();
   const [showMobileMenu, setShowMobileMenu] = useState(false);
-  const [showNotifs, setShowNotifs] = useState(false);
 
   let user = null;
   const token = localStorage.getItem("token");
@@ -128,6 +128,7 @@ export const Header = ({
         <div className="flex items-center gap-3">
           {token && user ? (
             <div className="flex items-center gap-3">
+              <NotificationCenter />
               <div className="flex items-center gap-2 pl-1">
                 <div className="w-8 h-8 rounded-full bg-[#00685f] text-white flex items-center justify-center font-bold text-xs ring-2 ring-[#00685f]/20">
                   {(user.name || "U").slice(0, 1).toUpperCase()}

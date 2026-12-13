@@ -1,8 +1,8 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+import { apiUrl } from "./apiConfig";
 
 export async function adminApi(path, options = {}) {
   const token = localStorage.getItem("token");
-  const response = await fetch(`${API_BASE}/admin${path}`, {
+  const response = await fetch(apiUrl(`/admin${path}`), {
     ...options,
     headers: {
       ...(options.body ? { "Content-Type": "application/json" } : {}),

@@ -1,5 +1,6 @@
 // Display and manage reservations made for the logged-in provider's food listings.
 import { useEffect, useState } from "react";
+import { apiUrl } from "../services/apiConfig";
 
 export const ProviderReservationsScreen = ({ onBack, initialVerificationId }) => {
   const [reservations, setReservations] = useState([]);
@@ -28,7 +29,7 @@ export const ProviderReservationsScreen = ({ onBack, initialVerificationId }) =>
       }
 
       const response = await fetch(
-        "http://localhost:5000/api/reservations/provider",
+        apiUrl("/reservations/provider"),
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -79,7 +80,7 @@ export const ProviderReservationsScreen = ({ onBack, initialVerificationId }) =>
       setVerifyingId(reservationId);
 
       const response = await fetch(
-        "http://localhost:5000/api/reservations/verify",
+        apiUrl("/reservations/verify"),
         {
           method: "PATCH",
           headers: {

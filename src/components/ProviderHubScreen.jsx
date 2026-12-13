@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { BRAND_LOGO_URL, INITIAL_PROVIDER_BATCHES } from "../data/mockData";
 import { ProviderReservationsScreen } from "./ProviderReservationsScreen";
 import ProviderListingCreateModal from "./ProviderListingCreateModal";
+import { apiUrl } from "../services/apiConfig";
+
 export const ProviderHubScreen = ({ onSwitchToUserView, onNavigate, onListingCreated }) => {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [batches, setBatches] = useState(INITIAL_PROVIDER_BATCHES);
@@ -31,8 +33,8 @@ export const ProviderHubScreen = ({ onSwitchToUserView, onNavigate, onListingCre
     if (!token) throw new Error("Please log in as a provider to view your dashboard.");
     const headers = { Authorization: `Bearer ${token}` };
     const [listingsResponse, reservationsResponse] = await Promise.all([
-      fetch("http://localhost:5000/api/listings/provider", { headers }),
-      fetch("http://localhost:5000/api/reservations/provider", { headers }),
+      fetch(apiUrl("/listings/provider"), { headers }),
+      fetch(apiUrl("/reservations/provider"), { headers }),
     ]);
     const [listingsData, reservationsData] = await Promise.all([
       listingsResponse.json(),
@@ -66,7 +68,7 @@ export const ProviderHubScreen = ({ onSwitchToUserView, onNavigate, onListingCre
       try {
         const token = localStorage.getItem("token");
         if (!token) throw new Error("Please log in as a provider to view reservations.");
-        const response = await fetch("http://localhost:5000/api/reservations/provider", {
+        const response = await fetch(apiUrl("/reservations/provider"), {
           headers: { Authorization: `Bearer ${token}` },
         });
         let data;
@@ -111,7 +113,7 @@ export const ProviderHubScreen = ({ onSwitchToUserView, onNavigate, onListingCre
     try {
       const token = localStorage.getItem("token");
       if (!token) throw new Error("Please log in as a provider to verify pickups.");
-      const response = await fetch("http://localhost:5000/api/reservations/verify", {
+      const response = await fetch(apiUrl("/reservations/verify"), {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ pickupCode }),
