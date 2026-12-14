@@ -335,14 +335,18 @@ export const ProviderReservationsScreen = ({ onBack, initialVerificationId }) =>
                         </span>
                         Listing &amp; Price
                       </div>
+
                       <p className="text-sm font-bold text-[#131b2e]">
                         {entry.listing?.title || "Food listing"}
                       </p>
                       <p className="text-xs text-[#3d4947] mt-0.5">
-                        Price: ₹{entry.listing?.rescuePrice || 0} / pack
+                        Price at reservation: ₹{entry.rescuePrice ?? entry.listing?.rescuePrice ?? 0} / pack
                         {" · "}
-                        Total to collect: ₹{(Number(entry.listing?.rescuePrice) || 0) * Number(entry.quantity || 1)}
+                        Total to collect: ₹
+                        {(Number(entry.rescuePrice ?? entry.listing?.rescuePrice) || 0) *
+                          Number(entry.quantity || 1)}
                       </p>
+
                       {entry.listing?.pickupLocation && (
                         <p className="text-xs text-[#6d7a77] mt-0.5">
                           Location: {entry.listing.pickupLocation}
